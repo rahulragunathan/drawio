@@ -100,8 +100,8 @@ and validating a diagram never does.
 ### Distribution — the plugin and the renders
 
 `.claude-plugin/plugin.json` names the plugin and carries the one version; `marketplace.json`
-lists it with `source: "./"`, so the whole repository is the plugin. A claude.ai account that
-adds the marketplace installs it and updates it when the version changes. The skill names its
+lists it with `source: "./"`, so the whole repository is the plugin. Adding the
+marketplace installs it, and it updates when the version changes. The skill names its
 bundled files from its own folder (`${CLAUDE_SKILL_DIR}`), so it works wherever the plugin is
 installed.
 

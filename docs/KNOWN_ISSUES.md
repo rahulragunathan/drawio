@@ -171,11 +171,11 @@ wrapper family. Test the style string for each wrapper family with no fill passe
 `--refresh` rebuilds `icon_names.txt.gz` from the stencil files inside draw.io Desktop. Build
 32.7.4 packs many stencils into `js/stencils.min.js`, which the extractor does not read, so a
 refresh against it writes an index missing 91 names, all `mxgraph` stencils such as the
-`k8s-*` set. `--verify` already shows it: on this Mac it reports 91 unresolved names.
+`k8s-*` set. `--verify` already shows it: against 32.7.4 it reports 91 unresolved names.
 
 ### Steps To Reproduce
 
-1. With draw.io Desktop 32.7.4 installed, run `.venv/bin/python
+1. With draw.io Desktop 32.7.4 installed, run `python
    skills/create-diagram/scripts/list_icons.py --verify`.
 2. It reports 91 unresolved names. `--refresh` would write the index without them.
 
@@ -495,7 +495,7 @@ A grouped entry: tests that pass with their behaviour removed, and gaps.
 ### Steps To Reproduce
 
 1. Make `icon_references()` return `[]`.
-2. Run `.venv/bin/python -m pytest`: the catalog test still passes.
+2. Run `python -m pytest`: the catalog test still passes.
 
 ### Example Scenario
 

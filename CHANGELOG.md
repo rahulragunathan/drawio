@@ -26,6 +26,12 @@ it.
 - Doc drift the review found: `UNKNOWN_ICON` is listed as a warning wherever the warnings are
   named, `validate.py`'s docstring says it exits non-zero only on errors, a diagram with only
   warnings is rendered, and ARCHITECTURE.md's counts and import claims match the code.
+- **The docs assumed the maintainer's own machine.** CONTRIBUTING.md now names the two
+  dependency files and leaves the choice of Python environment to the reader, and the docs no
+  longer assume a claude.ai account, a Drive folder or a particular setup repo.
+- **The template's and examples' docstrings used `${CLAUDE_SKILL_DIR}`**, which Claude Code
+  sets only inside SKILL.md, so a copied generator showed an empty path. They now say
+  `<skill folder>`.
 
 ### Changed
 

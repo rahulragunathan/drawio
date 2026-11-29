@@ -5,8 +5,7 @@ This repo is a one-plugin Claude Code marketplace. The plugin's one skill,
 architecture diagrams. `skills/create-diagram/SKILL.md` is the model-facing reference and the
 product. Everything else supports it.
 
-Global shell, git, and process rules are the global standards that each agent installs from
-`dev-setup/standards/` (for Claude Code, `~/.claude/CLAUDE.md`). They are not
+General shell, git and process rules come from each contributor's own agent setup and are not
 restated here.
 
 ## Where things are written down

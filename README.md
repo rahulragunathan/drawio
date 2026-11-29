@@ -81,7 +81,7 @@ python3 skills/create-diagram/scripts/validate.py aws-vpc-pipeline.drawio
 # Open the result at https://app.diagrams.net (no auth) or in draw.io Desktop.
 
 # Run the test suite.
-.venv/bin/python -m pytest   # needs the dev venv: see docs/CONTRIBUTING.md
+python -m pytest   # in the dev environment: see docs/CONTRIBUTING.md
 ```
 
 ## Authoring your own diagram

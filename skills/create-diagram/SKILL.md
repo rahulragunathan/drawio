@@ -280,7 +280,7 @@ If you find yourself copying the helpers across many diagrams in the same repo, 
 
 ## Installation
 
-This skill ships in the `drawio` plugin. Add the `rahulragunathan/drawio` marketplace on your
-claude.ai account (Customize → Plugins) with **Sync automatically** on, and install `drawio`. It
+This skill ships in the `drawio` plugin. Add the `rahulragunathan/drawio` marketplace, on a
+claude.ai account (Customize → Plugins) or with `claude plugin marketplace add`, and install `drawio`. It
 loads as `/drawio:create-diagram`. The repository's README covers the command-line route and
 how to develop the skill.

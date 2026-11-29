@@ -13,7 +13,7 @@ These are independent, and conflating them wastes time:
 - **Working copy** — a checkout of this repository. Refinement (editing Python, running tests,
   the validator, the preview) happens here; you are running Python against a folder.
 - **Installed plugin** — what Claude invokes (`/drawio:create-diagram`). It comes from this
-  repository's `main` through the marketplace on your claude.ai account, and updates itself
+  repository's `main` through its marketplace, and updates itself
   after a release.
 
 **Editing the working copy does not update the installed plugin.** A release does. To try
@@ -22,22 +22,20 @@ unreleased skill text in one Claude Code session, load the checkout directly:
 
 ## Set up once
 
-The checks run in a venv that lives outside Drive, linked from the checkout as `.venv`. Create
-it with `/project-env`, which makes and links it, then install the dev tools:
-
-```bash
-uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt
-```
+Work in a Python environment of your choice, with both dependency files installed:
+`requirements.txt` holds what the skill's scripts need, and `requirements-dev.txt` adds the test
+suite and linters. The commands below assume that environment is active, so `python` is its
+interpreter.
 
 ## The refine loop
 
 From the repository root:
 
 ```bash
-.venv/bin/python -m pytest                         # all checks
-.venv/bin/python skills/create-diagram/examples/build_three_tier_web.py   # build the example
-.venv/bin/python skills/create-diagram/scripts/validate.py three-tier-web.drawio   # must be 0 violations
-.venv/bin/python skills/create-diagram/scripts/preview.py three-tier-web.drawio    # inline visual (matplotlib)
+python -m pytest                         # all checks
+python skills/create-diagram/examples/build_three_tier_web.py   # build the example
+python skills/create-diagram/scripts/validate.py three-tier-web.drawio   # must be 0 violations
+python skills/create-diagram/scripts/preview.py three-tier-web.drawio    # inline visual (matplotlib)
 ```
 
 **Validation gate:** never consider a change to `validate.py`, the
@@ -49,8 +47,8 @@ the build directly too when you touch geometry.
 ## End of a phase
 
 ```bash
-.venv/bin/python docs/build_architecture.py    # only if the module structure changed
-.venv/bin/python tools/render_examples.py      # renders/ — reviewed for sign-off
+python docs/build_architecture.py    # only if the module structure changed
+python tools/render_examples.py      # renders/ — reviewed for sign-off
 ```
 
 `render_examples.py` rebuilds every `examples/build_*.py` in the skill, validates each result,
@@ -119,9 +117,9 @@ source: `list_icons.py` parses its tables, so there is no second copy to drift.
 `UNKNOWN_ICON` validates against.
 
 ```bash
-.venv/bin/python skills/create-diagram/scripts/list_icons.py --search redis   # find a key (no draw.io needed)
-.venv/bin/python skills/create-diagram/scripts/list_icons.py --verify         # catalog vs the installed draw.io
-.venv/bin/python skills/create-diagram/scripts/list_icons.py --refresh        # regenerate icon_names.txt.gz
+python skills/create-diagram/scripts/list_icons.py --search redis   # find a key (no draw.io needed)
+python skills/create-diagram/scripts/list_icons.py --verify         # catalog vs the installed draw.io
+python skills/create-diagram/scripts/list_icons.py --refresh        # regenerate icon_names.txt.gz
 ```
 
 Only `--verify`, `--refresh` and `--dump-names` need draw.io installed. `--refresh` writes

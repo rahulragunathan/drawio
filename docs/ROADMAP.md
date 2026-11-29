@@ -27,7 +27,7 @@ reused. Nothing here looks backward — completed phases are CHANGELOG releases.
 
 ## Status
 
-The plugin loads from the claude.ai account and is in real use. Next are four fixes to the
+The plugin is in real use. Next are four fixes to the
 icon path, KI-14, KI-15, KI-16 and KI-20, each in its own PR. The rest is grouped edge cases in
 the validator and the maintainer tools.
 
