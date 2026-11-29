@@ -390,7 +390,8 @@ def main(argv: list[str] | None = None) -> int:
 
             hits = difflib.get_close_matches(term, sorted(catalog), n=5, cutoff=0.4)
         for key in hits:
-            print(f"{key:24s} {catalog[key]['name']}")
+            # The argument the helpers take, not just the row's key: `family:name`.
+            print(f"{key:24s} {catalog[key]['family']}:{catalog[key]['name']}")
         if not hits:
             print(f"no catalog entry matches {term!r}")
         return 0
