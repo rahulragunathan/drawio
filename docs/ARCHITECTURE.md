@@ -29,14 +29,14 @@ the repository. Paths below are relative to the skill folder unless they start w
 
 `assets/build_template.py` is a starter you copy. It vendors its helpers —
 `container`, `box`, `edge`, `sub`, `desc`, plus the icon set — inline, so a
-generator is one self-contained file that imports only `xml.etree`. Running it
+generator is one self-contained file that imports only the standard library. Running it
 writes plain mxGraph XML.
 
 Nothing imports the template. Each generator owns its copy and drifts from it as
 the diagram needs; the copy stays diffable because both are `ruff format`-clean
 at 88 columns.
 
-### Checking — one geometry module, three consumers
+### Checking — one geometry module, two consumers
 
 `scripts/validate.py` is the only place diagram geometry is interpreted. It
 parses a `.drawio` file into `Box` and `Edge` records, reconstructs each edge's
@@ -47,8 +47,9 @@ rendered polyline, and runs nine checks:
 | Error — fails the build | `CROSSING`, `OVERLAP`, `TEXT_OVERLAP`, `LABEL_OVERLAP`, `DANGLING` |
 | Warning — prints only | `LABEL_BOX_OVERLAP`, `SHORT_LABELLED_EDGE`, `DIAGONAL`, `UNKNOWN_ICON` |
 
-The warnings all rest on an estimate — a route the validator cannot fully
-verify, or a character-count label width — which is why they do not block.
+Three of the warnings rest on an estimate — a route the validator cannot fully
+verify, or a character-count label width — and `UNKNOWN_ICON` checks a bundled
+list that a newer draw.io can outgrow. That is why they do not block.
 
 Two decisions shape the rest of the module:
 
@@ -133,7 +134,8 @@ point-anchored edges, and entering a container from above — plus
 `render()` path runs without the draw.io CLI installed. `test_plugin.py` checks the manifests
 with `claude plugin validate`, the one version source, and that SKILL.md names its bundled
 files from the skill's own folder.
-`test_three_tier_example_validates_clean` builds the bundled example end to end.
+`test_three_tier_example_validates_clean` and `test_aws_vpc_pipeline_example_validates_clean`
+build the two bundled examples end to end.
 
 ## Known limits of the approach
 

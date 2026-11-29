@@ -20,15 +20,24 @@ These are independent, and conflating them wastes time:
 unreleased skill text in one Claude Code session, load the checkout directly:
 `claude --plugin-dir <checkout>`.
 
+## Set up once
+
+The checks run in a venv that lives outside Drive, linked from the checkout as `.venv`. Create
+it with `/project-env`, which makes and links it, then install the dev tools:
+
+```bash
+uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt
+```
+
 ## The refine loop
 
 From the repository root:
 
 ```bash
-.venv/bin/python -m pytest                         # all checks 
-python skills/create-diagram/examples/build_three_tier_web.py   # build the example
-python skills/create-diagram/scripts/validate.py three-tier-web.drawio   # must be 0 violations
-python skills/create-diagram/scripts/preview.py three-tier-web.drawio    # inline visual (matplotlib)
+.venv/bin/python -m pytest                         # all checks
+.venv/bin/python skills/create-diagram/examples/build_three_tier_web.py   # build the example
+.venv/bin/python skills/create-diagram/scripts/validate.py three-tier-web.drawio   # must be 0 violations
+.venv/bin/python skills/create-diagram/scripts/preview.py three-tier-web.drawio    # inline visual (matplotlib)
 ```
 
 **Validation gate:** never consider a change to `validate.py`, the
@@ -40,8 +49,8 @@ the build directly too when you touch geometry.
 ## End of a phase
 
 ```bash
-python docs/build_architecture.py    # only if the module structure changed
-python tools/render_examples.py      # renders/ — reviewed for sign-off
+.venv/bin/python docs/build_architecture.py    # only if the module structure changed
+.venv/bin/python tools/render_examples.py      # renders/ — reviewed for sign-off
 ```
 
 `render_examples.py` rebuilds every `examples/build_*.py` in the skill, validates each result,
@@ -56,7 +65,7 @@ Three things worth knowing:
 - **Both themes, every time.** The skill authors one colour per thing and
   draw.io inverts them on export, so its choices show up only in a dark render.
   A light-only review misses them.
-- **A diagram with violations is reported and not rendered.** Reviewing a
+- **A diagram with errors is reported and not rendered.** Warnings print, and it renders. Reviewing a
   picture of a layout the validator already rejected wastes the review.
 - **A clean validate is not the bar.** Every genuinely interesting defect found
   in this project was found by looking at a render, not by a check.
@@ -110,9 +119,9 @@ source: `list_icons.py` parses its tables, so there is no second copy to drift.
 `UNKNOWN_ICON` validates against.
 
 ```bash
-python skills/create-diagram/scripts/list_icons.py --search redis   # find a key (no draw.io needed)
-python skills/create-diagram/scripts/list_icons.py --verify         # catalog vs the installed draw.io
-python skills/create-diagram/scripts/list_icons.py --refresh        # regenerate icon_names.txt.gz
+.venv/bin/python skills/create-diagram/scripts/list_icons.py --search redis   # find a key (no draw.io needed)
+.venv/bin/python skills/create-diagram/scripts/list_icons.py --verify         # catalog vs the installed draw.io
+.venv/bin/python skills/create-diagram/scripts/list_icons.py --refresh        # regenerate icon_names.txt.gz
 ```
 
 Only `--verify`, `--refresh` and `--dump-names` need draw.io installed. `--refresh` writes

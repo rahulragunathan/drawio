@@ -35,11 +35,12 @@ generator and its `.drawio`, stay in your own working folder.
 ## Workflow
 
 1. **Copy the template** into your working folder: `cp "${CLAUDE_SKILL_DIR}/assets/build_template.py" my-diagram.py`. Edit constants, containers, boxes, then edges.
-2. **Build.** `python my-diagram.py`. For a vendor logo, find its key first: `python "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search lambda`. The script writes a `.drawio` file (default: cwd).
-3. **Validate.** `python "${CLAUDE_SKILL_DIR}/scripts/validate.py" my-diagram.drawio`. Fix violations (see the failure-mode table below).
-4. **Open.** Drop the file at <https://app.diagrams.net> (no auth) or open it in draw.io Desktop. The diagram round-trips without diff churn — if you edit in Desktop and save, your generator can read the result back.
-5. **(Optional) Preview inline.** `python "${CLAUDE_SKILL_DIR}/scripts/preview.py" my-diagram.drawio` renders an approximate PNG with only matplotlib (which is *not* a dependency of the rest of the skill — in a project venv you'll often find `render_png.py` is the available path) — handy when the draw.io CLI isn't available (sandboxes, VMs). It draws the exact geometry the validator checks, so it's reliable for judging routing, lane spacing, and label placement. **It does not wrap box text the way draw.io does** — long box descriptions will overflow in the preview but wrap correctly in real draw.io, so don't trim box text based on a preview overflow alone.
-6. **Render the PNG and look at it.** `python "${CLAUDE_SKILL_DIR}/scripts/render_png.py" my-diagram.drawio` writes `my-diagram.png` (pixel-accurate; needs the draw.io Desktop CLI on PATH). Add `-o docs/architecture.png` when the rendered PNG is committed somewhere other than beside its source — it creates missing parent directories, and takes exactly one input. Treat this as part of the loop, not an optional extra — a clean validate says nothing about whether labels have *room*, whether column gaps are cramped, or whether either theme is legible. Looking at the render is what catches those.
+   <!-- name-check: ignore my-diagram.py -->
+2. **Build.** `python3 my-diagram.py`. For a vendor logo, find its key first: `python3 "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search lambda`. The script writes a `.drawio` file (default: cwd).
+3. **Validate.** `python3 "${CLAUDE_SKILL_DIR}/scripts/validate.py" my-diagram.drawio`. Fix violations (see the failure-mode table below).
+4. **Open.** Drop the file at <https://app.diagrams.net> (no auth) or open it in draw.io Desktop. **The generator is the source; Desktop edits are not read back.** Rerunning the generator rewrites the whole file and loses anything changed in Desktop, so make lasting changes in the generator. Edit in Desktop only as a last step after the final run.
+5. **(Optional) Preview inline.** `python3 "${CLAUDE_SKILL_DIR}/scripts/preview.py" my-diagram.drawio` renders an approximate PNG with only matplotlib (which is *not* a dependency of the rest of the skill — in a project venv you'll often find `render_png.py` is the available path) — handy when the draw.io CLI isn't available (sandboxes, VMs). It draws the exact geometry the validator checks, so it's reliable for judging routing, lane spacing, and label placement. **It does not wrap box text the way draw.io does** — long box descriptions will overflow in the preview but wrap correctly in real draw.io, so don't trim box text based on a preview overflow alone.
+6. **Render the PNG and look at it.** `python3 "${CLAUDE_SKILL_DIR}/scripts/render_png.py" my-diagram.drawio` writes `my-diagram.png` (pixel-accurate; needs the draw.io Desktop CLI on PATH). Add `-o docs/architecture.png` when the rendered PNG is committed somewhere other than beside its source — it creates missing parent directories, and takes exactly one input. Treat this as part of the loop, not an optional extra — a clean validate says nothing about whether labels have *room*, whether column gaps are cramped, or whether either theme is legible. Looking at the render is what catches those.
 
 ## Locked conventions
 
@@ -142,11 +143,11 @@ The helpers take `family:name` — `aws:lambda`, `azure:compute/Function_Apps.sv
 `gcp:bigquery`, `k8s:pod`, `cisco:l3_switch`. Six families are known: `aws`,
 `azure`, `gcp`, `k8s`, `cisco`, `net`.
 
-`python "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search redis` finds an entry, but **it prints the
+`python3 "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search redis` finds an entry, but **it prints the
 catalog's row key, not the argument.** The catalog spells the same icon with a
 hyphen (`aws-lambda`); the helpers need a colon (`aws:lambda`). Swap the first
 hyphen for a colon before pasting. Passing the hyphen form raises
-`KeyError` — the two spellings are tracked as KI-01.
+`KeyError` — the two spellings are tracked as KI-14.
 
 The catalog holds 128 curated entries, but **any** of draw.io's ~11,500 names
 works — it is a shortlist, not a whitelist. For a name outside the curated
@@ -197,7 +198,7 @@ Checks are split into two severities. **Errors** fail the build (non-zero exit);
 | `SHORT_LABELLED_EDGE` | warning | A labelled edge's total rendered length is shorter than its own label's estimated text width (same per-character estimator, scaled to the label's fontSize, padding excluded). | Two boxes placed a 40 px gap apart with a 13-character label between them. The label overhangs *both* boxes — but by less than the 8 px `LABEL_BOX_OVERLAP` threshold on each side, and both are the edge's own endpoints, so nothing else sees it. Renders as a stub arrow with a floating caption. Fix by widening the gap or stacking the label into narrower `<div>` lines. |
 | `DIAGONAL` | warning | An **interior** (waypoint-to-waypoint) segment is neither horizontal nor vertical. Anchor stubs are auto-squared into the L-bend draw.io renders, so this fires only when two explicit waypoints are offset on both axes — a route draw.io would square too, making it non-deterministic. | Two waypoints placed without an aligning corner between them. Add the intermediate waypoint. |
 | `DANGLING` | error | An edge's `source` or `target` id doesn't resolve to any shape. | A typo in an id, or a box deleted/renamed without updating the edge. The edge would render detached in draw.io. |
-| `UNKNOWN_ICON` | warning | A cell's stencil, `resIcon`/`prIcon` or image name is not one draw.io ships, or it is a remote URL that only renders where the host is reachable. Suggests the closest real name. | A mistyped stencil name — which draw.io renders as an empty shape and reports no error for, so nothing else catches it. Skipped entirely when `${CLAUDE_SKILL_DIR}/assets/icon_names.txt.gz` is missing. |
+| `UNKNOWN_ICON` | warning | A cell's stencil, `resIcon`/`prIcon` or image name is not one draw.io ships, or it is a remote URL that only renders where the host is reachable. Suggests the closest real name. | A mistyped stencil name — which draw.io renders as an empty shape and reports no error for, so nothing else catches it. The name check is skipped when `${CLAUDE_SKILL_DIR}/assets/icon_names.txt.gz` is missing; a remote URL still warns. |
 
 When violations fire, the message includes the involved edge labels and the offending segment coordinates (and, for overlaps, the overlap size in px) — usually enough to identify the fix without opening the diagram.
 
@@ -253,7 +254,7 @@ container(410, 430, 440, 130, "Service Mesh", stroke="#5b3fbf")  # nested inside
 
 The validator is a 2D geometric check with a few known blind spots. None of these are bugs; document them in PRs if you hit one.
 
-- **Non-rectangular containers.** The validator detects containers as `rectangle + dashed stroke`. Ellipses, swimlane shapes, and BPMN groups are treated as solid boxes and will trip CROSSING if an arrow passes through them. Use rectangular dashed containers for zones, or wrap an ellipse in a transparent dashed rectangle.
+- **Containers are detected by style, not shape.** The validator treats a cell as a container when it has a dashed stroke and a top-aligned title (`dashed=1` and `verticalAlign=top`), whatever its shape. Swimlanes, BPMN groups and other shapes without that style are solid boxes, and will trip CROSSING if an arrow passes through them. Use `container()` for zones; it sets both.
 - **Intentional parallel edges.** Two edges that *should* run side by side (e.g. "request" and "response" on the same connection) need to be at least 5 px apart on the perpendicular axis. Below 1.5 px the validator merges them into one segment for OVERLAP purposes; 1.5–5 px clears the validator but is visually hard to distinguish.
 - **CJK and heavily-styled HTML labels.** Width estimation uses `0.55 × fontSize` per character, calibrated for Latin sans-serif. Chinese/Japanese/Korean characters are wider; HTML tags are stripped before counting but `<font>`/`<b>`/inline styles aren't measured. For diagrams with mostly-CJK labels, expect occasional false negatives on LABEL_OVERLAP and tune `label_x`/`label_y` by hand.
 - **Edge ordering matters for layering.** Boxes must be emitted before edges in the XML for labels to render on top. The bundled `edge()` helper relies on the caller to call `box()` first.

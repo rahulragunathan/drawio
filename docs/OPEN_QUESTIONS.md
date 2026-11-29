@@ -14,12 +14,12 @@ nothing. IDs are never reused.
 
 ## Kind
 
+`roadmap.py check` reads these levels from the template bundled with `project-docs`, and
+refuses any other Kind, and checks that open questions follow its row order. In a project's own
+copy this table is for reading: editing it changes nothing.
+
 | Kind | Means |
 | ------ | ------- |
 | **Decision** | The code does something defensible, but nobody has chosen whether it is right. Asks for an answer. |
 | **Verification** | The behavior is probably correct and nothing proves it. Asks for a test, or a deliberate acceptance. |
 | **Risk** | Known, understood, accepted for now. Asks for nothing until circumstances change. |
-
----
-
-Nothing is open.

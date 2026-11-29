@@ -11,6 +11,41 @@ it.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-11-29
+
+### Fixed
+
+- **SKILL.md promised a Desktop round trip the generators cannot do.** It said a generator can
+  read a Desktop-saved file back; generators only write, and rerunning one overwrites Desktop
+  edits. Step 4 now says the generator is the source.
+- **The Limitations section described container detection wrongly.** The validator keys on
+  `dashed=1` and `verticalAlign=top`, whatever the shape, not on a dashed rectangle.
+- **Maintainer setup assumed a ready `.venv` and a `python` command.** CONTRIBUTING.md now
+  says how to make the venv, and every maintainer command runs `.venv/bin/python`. The user
+  commands in SKILL.md and README run `python3`, which macOS has.
+- Doc drift the review found: `UNKNOWN_ICON` is listed as a warning wherever the warnings are
+  named, `validate.py`'s docstring says it exits non-zero only on errors, a diagram with only
+  warnings is rendered, and ARCHITECTURE.md's counts and import claims match the code.
+
+### Changed
+
+- **The roadmap was reset after a fresh review** by gpt-6.2-sol:high and gemini-4-neon-high,
+  which did not see the old roadmap. The new roadmap files, in the current layout, hold
+  `KI-14` to `KI-26`. `KI-14` to `KI-16` and `KI-20` get their own fix PRs next. SKILL.md and
+  `icons.md` cite `KI-14` where they cited `KI-01`.
+- `.gitignore` lists `.claude/`. `docs/PHASE_RECORD.md` reads "No phase in flight." again.
+  AGENTS.md records that dev dependencies take ranges.
+
+### Removed
+
+Closed in the roadmap reset:
+
+- Found again and now in a new entry: `KI-01` (`KI-14`), `KI-08` (`KI-21`), `ENH-05`
+  (`KI-16`), `KI-02`, `KI-03`, `KI-05`, `KI-06` (`KI-17`), `KI-04`, `KI-07` (`KI-18`), `KI-12`
+  (`KI-19`), `KI-09` (`KI-22`), `KI-13` (`KI-24`), `KI-10` (`KI-26`).
+- Fixed here: `KI-11` (the docs read as a checkout you edit).
+- No longer needed: `ENH-01` (tests, ruff and CodeQL already gate), `ENH-02`, `ENH-03`.
+
 ## [2.0.0] - 2026-11-28 — Plugins from the claude.ai account
 
 ### Changed

@@ -75,13 +75,13 @@ drawio/
 
 ```bash
 # From a checkout: build a bundled example and validate it.
-python skills/create-diagram/examples/build_aws_vpc_pipeline.py
-python skills/create-diagram/scripts/validate.py aws-vpc-pipeline.drawio
+python3 skills/create-diagram/examples/build_aws_vpc_pipeline.py
+python3 skills/create-diagram/scripts/validate.py aws-vpc-pipeline.drawio
 
 # Open the result at https://app.diagrams.net (no auth) or in draw.io Desktop.
 
 # Run the test suite.
-python -m pytest
+.venv/bin/python -m pytest   # needs the dev venv: see docs/CONTRIBUTING.md
 ```
 
 ## Authoring your own diagram
@@ -91,10 +91,10 @@ In a session, `/drawio:create-diagram` does this for you. By hand, from a checko
 ```bash
 cp skills/create-diagram/assets/build_template.py my-diagram.py
 # Edit the constants, containers, boxes, and edges.
-python skills/create-diagram/scripts/list_icons.py --search lambda    # find a vendor icon, if you want one
-python my-diagram.py
-python skills/create-diagram/scripts/validate.py my-diagram.drawio
-python skills/create-diagram/scripts/render_png.py my-diagram.drawio  # → my-diagram.png; then look at it
+python3 skills/create-diagram/scripts/list_icons.py --search lambda    # find a vendor icon, if you want one
+python3 my-diagram.py
+python3 skills/create-diagram/scripts/validate.py my-diagram.drawio
+python3 skills/create-diagram/scripts/render_png.py my-diagram.drawio  # → my-diagram.png; then look at it
 ```
 
 That last step is not optional. A clean validate says nothing about whether a

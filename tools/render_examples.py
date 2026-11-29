@@ -9,11 +9,11 @@ Both themes are produced even though the skill no longer authors dark
 colours — draw.io inverts them on export, and its choices still have to be
 looked at.
 
-    python tools/render_examples.py
+    .venv/bin/python tools/render_examples.py
 
 Needs the draw.io Desktop CLI. Every example is validated first; a diagram
-with violations is reported and not rendered, because reviewing a picture of
-a broken layout wastes the review.
+with errors is reported and not rendered, because reviewing a picture of a
+broken layout wastes the review. Warnings print, and the diagram renders.
 """
 
 from __future__ import annotations

@@ -50,14 +50,17 @@ Nine checks:
                          only renders where the host is reachable. A
                          mistyped stencil draws as an empty shape and
                          reports no error, so nothing else catches it.
-                         Skipped when assets/icon_names.txt.gz is absent.
+                         The name check is skipped when
+                         assets/icon_names.txt.gz is absent; a remote URL
+                         still warns.
 
 Severity: CROSSING, OVERLAP, TEXT_OVERLAP, LABEL_OVERLAP and DANGLING are
-hard ERRORS (non-zero exit). DIAGONAL, LABEL_BOX_OVERLAP and
-SHORT_LABELLED_EDGE are advisory WARNINGS — real but often-tolerable (a
-route the validator can't fully verify, a label over an unrelated box that
-its opaque white background usually masks, or a label estimated slightly
-wider than its edge). Warnings print but do not fail the build.
+hard ERRORS (non-zero exit). DIAGONAL, LABEL_BOX_OVERLAP,
+SHORT_LABELLED_EDGE and UNKNOWN_ICON are advisory WARNINGS — real but
+often-tolerable (a route the validator can't fully verify, a label over an
+unrelated box that its opaque white background usually masks, a label
+estimated slightly wider than its edge, or a name a newer draw.io build may
+ship). Warnings print but do not fail the build.
 
 Reads the .drawio XML, parses shapes and edges with their waypoints,
 reconstructs each edge as an orthogonal polyline (source-anchor →
@@ -67,11 +70,11 @@ adjacent point, so the reconstruction matches the rendered route instead of
 flagging phantom diagonals on every short connection stub.
 
 Usage:
-    python validate.py <file.drawio> [more.drawio ...]
-    python validate.py            # validates every .drawio in cwd
+    python3 validate.py <file.drawio> [more.drawio ...]
+    python3 validate.py            # validates every .drawio in cwd
 
-Returns a list of violations as strings; exits with non-zero if any
-violations are found.
+Returns a list of violations as strings; exits non-zero only when an error
+fired, so a file with warnings alone exits 0.
 """
 
 from __future__ import annotations
