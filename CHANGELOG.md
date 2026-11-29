@@ -11,6 +11,19 @@ it.
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-11-29
+
+### Fixed
+
+- **`KI-16`: `--refresh` on draw.io 32.7.4 would have dropped 91 names the catalog uses.** It
+  now refuses to write an index that is missing any name the curated catalog uses, names how
+  many, and leaves `icon_names.txt.gz` unchanged.
+
+### Added
+
+- **`KI-27`** filed: 32.7 packs most stencil libraries into `js/stencils.min.js` in an encoding
+  the extractor cannot read yet, so a refresh against it refuses.
+
 ## [2.0.2] - 2026-11-29
 
 ### Fixed

@@ -71,43 +71,6 @@ close the entry when none is left.
 
 ---
 
-<a id="ki-16"></a>
-
-## KI-16 — --refresh on the current Desktop would drop 91 stencil names
-
-**Severity:** High
-**Likelihood:** Likely
-**Path:** Happy Path
-**Area:** Code
-**Where:** [list_icons.py](../skills/create-diagram/scripts/list_icons.py) — `if "--refresh" in argv:`
-
-### What Happens
-
-`--refresh` rebuilds `icon_names.txt.gz` from the stencil files inside draw.io Desktop. Build
-32.7.4 packs many stencils into `js/stencils.min.js`, which the extractor does not read, so a
-refresh against it writes an index missing 91 names, all `mxgraph` stencils such as the
-`k8s-*` set. `--verify` already shows it: against 32.7.4 it reports 91 unresolved names.
-
-### Steps To Reproduce
-
-1. With draw.io Desktop 32.7.4 installed, run `python
-   skills/create-diagram/scripts/list_icons.py --verify`.
-2. It reports 91 unresolved names. `--refresh` would write the index without them.
-
-### Example Scenario
-
-The next maintainer refresh ships an index without the Kubernetes icons, and every diagram that
-uses one gets an `UNKNOWN_ICON` warning for a name that renders fine.
-
-### Notes For A Fix
-
-Read the packed `js/stencils.min.js` as well, and refuse to write an index that drops names
-`--verify` would report, so a refresh can never shrink the catalog silently. This was ENH-05.
-
-**Source:** gpt-6.2-sol:high (sol-1) — repo review, roadmap reset 2026-11-29.
-
----
-
 <a id="ki-17"></a>
 
 ## KI-17 — The validator can report clean on a file it did not fully read
@@ -233,6 +196,44 @@ A renamed example stops producing output, and the sign-off review looks at last 
 Check each output exists and is newer than its input; fail a generator that writes nothing.
 
 **Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
+
+---
+
+<a id="ki-27"></a>
+
+## KI-27 — --refresh cannot read draw.io 32.7's packed stencils
+
+**Severity:** Medium
+**Likelihood:** Likely
+**Path:** Happy Path
+**Area:** Code
+**Where:** [list_icons.py](../skills/create-diagram/scripts/list_icons.py) — `def stencil_names(`
+
+### What Happens
+
+`stencil_names()` reads stencil XML files. draw.io Desktop 32.7.4 also ships
+`js/stencils.min.js`, which holds 204 stencil libraries as base64 strings of raw-deflated data in
+an undocumented binary encoding, not XML. The extractor reads none of them, so a refresh on 32.7.4
+misses 91 names the catalog uses, AWS and Kubernetes among them. Since 2.0.3 the refresh refuses
+rather than write that index, so the committed index stays at the build it came from.
+
+### Steps To Reproduce
+
+1. With draw.io Desktop 32.7.4 installed, run `python skills/create-diagram/scripts/list_icons.py --refresh`
+   from a checkout.
+2. It refuses, naming 91 missing names, and leaves `icon_names.txt.gz` unchanged.
+
+### Example Scenario
+
+A maintainer wants names from a newer draw.io in the index and cannot refresh it.
+
+### Notes For A Fix
+
+Decode the packed format; draw.io must decode it when it loads, so its JavaScript shows how. Or
+read the stencils from draw.io's open-source repository at the matching tag. Test against a small
+packed library from a fixture.
+
+**Source:** found while fixing KI-16, 2026-11-29.
 
 ---
 

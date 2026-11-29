@@ -412,6 +412,24 @@ def main(argv: list[str] | None = None) -> int:
         entries = read_asar(asar)
         names = sorted(all_names(entries))
         version = app_version(asar)
+        # A newer draw.io can store stencils where the extractor cannot read them,
+        # which would write an index without names the catalog uses. Refuse rather
+        # than shrink it.
+        found = set(names)
+        lost = sorted(
+            name
+            for key, entry in catalog.items()
+            for name in qualified_names(key, entry)
+            if name not in found
+        )
+        if lost:
+            print(
+                f"refused: draw.io {version} is missing {len(lost)} name(s) the "
+                f"catalog uses, such as {lost[0]}; {NAMES_FILE.name} is unchanged. "
+                "--verify lists them.",
+                file=sys.stderr,
+            )
+            return 1
         NAMES_FILE.parent.mkdir(parents=True, exist_ok=True)
         # mtime=0 keeps the output byte-identical when the names have not
         # changed. gzip stamps the current time by default, which would make
