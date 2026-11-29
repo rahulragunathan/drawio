@@ -189,3 +189,33 @@ def test_refresh_refuses_an_installed_copy_inside_a_checkout(
 
     assert code == 1
     assert not installed.exists()
+
+
+def test_refresh_refuses_an_index_that_drops_catalog_names(
+    tmp_path, capsys, monkeypatch
+):
+    # KI-16: fails if --refresh writes an index missing names the curated catalog
+    # uses, as draw.io 32.7 would give: it packs many stencils where the extractor
+    # cannot read them.
+    names_file = tmp_path / "icon_names.txt.gz"
+    names_file.write_bytes(b"old index")
+    monkeypatch.setattr(list_icons, "NAMES_FILE", names_file)
+    monkeypatch.setattr(list_icons, "SKILL_ROOT", tmp_path)
+    monkeypatch.setattr(list_icons, "in_checkout", lambda path: True)
+    monkeypatch.setattr(
+        list_icons, "_need_asar", lambda: tmp_path / "app.asar", raising=False
+    )
+    monkeypatch.setattr(
+        list_icons, "find_asar", lambda explicit=None: tmp_path / "app.asar"
+    )
+    monkeypatch.setattr(list_icons, "read_asar", lambda path: {})
+    monkeypatch.setattr(
+        list_icons, "all_names", lambda entries: {"mxgraph.aws4.lambda"}
+    )
+
+    code = list_icons.main(["--refresh"])
+
+    out = capsys.readouterr()
+    assert code == 1
+    assert "catalog" in (out.out + out.err)
+    assert names_file.read_bytes() == b"old index"

@@ -27,8 +27,8 @@ reused. Nothing here looks backward — completed phases are CHANGELOG releases.
 
 ## Status
 
-The plugin is in real use. Next is KI-16, so a catalog
-refresh cannot drop names. The rest is grouped edge cases in
+The plugin is in real use. Next is KI-27, so the catalog can be
+refreshed from current draw.io builds. The rest is grouped edge cases in
 the validator and the maintainer tools.
 
 ## Known Issues
@@ -37,10 +37,10 @@ Most severe first, and within a severity the most likely first. Both scales and 
 
 | ID | Issue | Likelihood | Severity |
 | ---- | ------- | ---------- | ---------- |
-| [KI-16](KNOWN_ISSUES.md#ki-16) | --refresh on the current Desktop would drop 91 stencil names | Likely | High |
 | [KI-17](KNOWN_ISSUES.md#ki-17) | The validator can report clean on a file it did not fully read | Rare | High |
 | [KI-18](KNOWN_ISSUES.md#ki-18) | Validator geometry differs from draw.io in edge cases | Rare | High |
 | [KI-19](KNOWN_ISSUES.md#ki-19) | Maintainer tools can report success without doing the work | Rare | High |
+| [KI-27](KNOWN_ISSUES.md#ki-27) | --refresh cannot read draw.io 32.7's packed stencils | Likely | Medium |
 | [KI-21](KNOWN_ISSUES.md#ki-21) | Label checks test the midpoint of the longest segment, not draw.io's label spot | Likely | Medium |
 | [KI-22](KNOWN_ISSUES.md#ki-22) | Icon reference checks miss some broken names | Rare | Medium |
 | [KI-23](KNOWN_ISSUES.md#ki-23) | Helper text and style values are not escaped | Rare | Medium |
