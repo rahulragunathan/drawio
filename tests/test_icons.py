@@ -163,3 +163,72 @@ def test_raw_icon_reaches_a_name_outside_the_curated_families():
     assert "shape=mxgraph.veeam.vbr;" in stencil
     assert "shape=image;" in image
     assert "image=img/lib/ibm/analytics/analytics.svg;" in image
+
+
+def test_search_prints_the_argument_the_helpers_take(capsys):
+    # KI-14: fails if --search prints only the catalog key, which the docs told users to
+    # convert by swapping a hyphen, so many rows became names the helpers cannot render.
+    list_icons.main(["--search", "aks"])
+    list_icons.main(["--search", "api gateway"])
+    out = capsys.readouterr().out
+    assert "azure:compute/Kubernetes_Services.svg" in out
+    assert "aws:api_gateway" in out
+
+
+def test_every_printed_argument_renders_a_known_icon(capsys):
+    # KI-14: fails if an argument --search prints for a row, passed to icon_style() as
+    # printed, is rejected or names something draw.io does not ship.
+    sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+    from validate import icon_references, load_icon_names, parse_style
+
+    universe = load_icon_names()
+    icon_style = load_template_helpers()["icon_style"]
+    bad = []
+    for key in list_icons.load_catalog():
+        list_icons.main(["--search", key])
+        printed = next(
+            line.split()[1]
+            for line in capsys.readouterr().out.splitlines()
+            if line.split()[0] == key
+        )
+        try:
+            style = parse_style(icon_style(printed))
+        except (KeyError, ValueError):
+            bad.append(key)
+            continue
+        if any(
+            kind == "name" and ref not in universe
+            for kind, ref in icon_references(style)
+        ):
+            bad.append(key)
+    assert bad == []
+
+
+def test_a_wrapper_icon_without_a_fill_still_gets_one():
+    # KI-15: fails if an AWS or Kubernetes tile with no fill passed draws its white
+    # glyph on draw.io's default white fill.
+    icon_style = load_template_helpers()["icon_style"]
+    for icon in ("aws:lambda", "k8s:pod"):
+        style = icon_style(icon)
+        fill = next(
+            (
+                p.split("=", 1)[1]
+                for p in style.split(";")
+                if p.startswith("fillColor=")
+            ),
+            None,
+        )
+        assert fill not in (None, "none", "#ffffff", "#FFFFFF"), icon
+
+
+def test_azure_rows_show_their_own_product():
+    # KI-20: fails if an Azure row points at another service's SVG.
+    catalog = list_icons.load_catalog()
+    assert catalog["azure-sql"]["name"] == "databases/SQL_Database.svg"
+    assert catalog["azure-app-service"]["name"] == "app_services/App_Services.svg"
+    assert catalog["azure-vnet"]["name"] == "networking/Virtual_Networks.svg"
+    assert catalog["azure-app-gateway"]["name"] == "networking/Application_Gateways.svg"
+    assert (
+        catalog["azure-container-apps"]["name"]
+        == "other/Container_App_Environments.svg"
+    )

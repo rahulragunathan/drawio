@@ -323,6 +323,10 @@ ICON_FAMILIES = {
     "net": ("stencil", "mxgraph.networks.", None, None, False),
 }
 
+# A wrapper tile draws a white glyph, so it needs a plate colour even when the
+# caller passes none: AWS's dark squid ink, and the Kubernetes logo blue.
+WRAPPER_FILL = {"aws": "#232F3E", "k8s": "#326CE5"}
+
 
 class Svg(str):
     """An embedded SVG data URI, as returned by svg_icon()."""
@@ -413,6 +417,7 @@ def icon_style(icon, placement="node", fill=None, font_color="#232F3E", font_siz
     qualified = name if "." in name else prefix + name
     paint = f"fillColor={fill};" if fill else ""
     if wrapper:
+        paint = f"fillColor={fill or WRAPPER_FILL[family]};"
         # A tile wrapper draws a white glyph on a coloured plate, so it reads
         # on either canvas; strokeColor is the glyph itself.
         return (

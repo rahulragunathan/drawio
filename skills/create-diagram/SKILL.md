@@ -59,7 +59,7 @@ These are non-negotiable; the validator, the example, and the helpers all assume
 - **Stack a label when it does not fit, not by taste.** Two rules: (1) if the label is wider than its edge is long, stack it — `SHORT_LABELLED_EDGE` reports the exact pixels, e.g. *"is 40px long but its label needs ~66px"*; (2) on a vertical edge running through a channel, stack it so the text does not spill sideways over neighbours, which `LABEL_BOX_OVERLAP` catches. A label on a long horizontal edge needs neither.
 - **A label belongs to what it describes.** The default position is the midpoint of the edge's *longest* segment, which on an L-shaped route often lands over an unrelated box. Nudge it with `label_x` / `label_y` until it reads as belonging to its own line. No check can see this — only a render can.
 - **Never dash an `icon_node()`.** `dashed=1` plus `verticalAlign=top` is exactly the validator's container signature, so a dashed icon node is silently reclassified as a zone. Grey the fill for a future-state icon instead.
-- **Always give a wrapper icon its brand colour.** `icon_fill` on `icon_box()`, `fill` on `icon_node()`. A tile with no fill renders as a blank white plate — valid XML, clean validate, obviously wrong on screen.
+- **Give a wrapper icon its brand colour.** `icon_fill` on `icon_box()`, `fill` on `icon_node()`. With none, an AWS tile gets AWS's squid ink and a Kubernetes one the Kubernetes blue, so the white glyph never sits on a white plate; a service's own colour still reads better.
 - **Keep the legend lean.** Colour + labels carry the meaning. Only state what a reader can't infer — in practice just "grey/dashed shape = future state", and nothing at all if there are no future shapes. Don't enumerate line styles the diagram uses.
 
 ## Colour: contrast and clarity
@@ -143,11 +143,10 @@ The helpers take `family:name` — `aws:lambda`, `azure:compute/Function_Apps.sv
 `gcp:bigquery`, `k8s:pod`, `cisco:l3_switch`. Six families are known: `aws`,
 `azure`, `gcp`, `k8s`, `cisco`, `net`.
 
-`python3 "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search redis` finds an entry, but **it prints the
-catalog's row key, not the argument.** The catalog spells the same icon with a
-hyphen (`aws-lambda`); the helpers need a colon (`aws:lambda`). Swap the first
-hyphen for a colon before pasting. Passing the hyphen form raises
-`KeyError` — the two spellings are tracked as KI-14.
+`python3 "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search redis` finds an entry and prints its
+row key, then **the argument to paste** (`azure-redis   azure:databases/Cache_Redis.svg`). The
+argument is the family and the catalog's name column joined by a colon; the key is
+not an argument, and passing it raises `KeyError`.
 
 The catalog holds 128 curated entries, but **any** of draw.io's ~11,500 names
 works — it is a shortlist, not a whitelist. For a name outside the curated
@@ -160,9 +159,8 @@ icon_box(..., icon=raw_icon(image="img/lib/ibm/analytics/analytics.svg"))
 
 `UNKNOWN_ICON` still verifies the name, so a typo is caught either way.
 
-Pass the vendor's brand colour as `icon_fill`. A wrapper tile with no fill
-renders as a **blank white plate** — the most common icon mistake after a
-mistyped name, and one only a render will show you.
+Pass the vendor's brand colour as `icon_fill`. An AWS or Kubernetes tile given
+none falls back to its family's default plate colour rather than a blank white one.
 
 ### A logo draw.io does not ship
 

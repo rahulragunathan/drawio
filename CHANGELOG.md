@@ -11,6 +11,21 @@ it.
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-11-29
+
+### Fixed
+
+- **`KI-14`: catalog keys did not become working icon arguments.** The docs said to swap the
+  key's first hyphen for a colon, which gave wrong names for many rows (`azure:aks` for
+  `compute/Kubernetes_Services.svg`). `list_icons.py --search` now prints the argument itself,
+  the family and the name column joined by a colon, and the docs say so. A test passes every
+  printed argument through `icon_style()` and the validator.
+- **`KI-15`: an AWS or Kubernetes tile with no fill drew a white glyph on a white plate.** A
+  wrapper tile given no fill now takes its family's default: AWS's squid ink, the Kubernetes
+  blue.
+- **`KI-20`: five Azure rows showed another product.** SQL Database, App Service, Virtual
+  Network, Application Gateway and Container Apps now point at their own SVGs.
+
 ## [2.0.1] - 2026-11-29
 
 ### Fixed

@@ -4,9 +4,11 @@ Curated vendor icons for the `drawio` skill. Find a key in these tables, then pa
 it to `icon_box()` or `icon_node()`; the helper turns it into the right style
 string.
 
-**Swap the first hyphen for a colon.** The tables key rows as `aws-lambda`; the
-helpers take `aws:lambda`. Passing the table form raises `KeyError`. The two
-spellings are tracked as KI-14 in the repository's [docs/KNOWN_ISSUES.md](../../../docs/KNOWN_ISSUES.md).
+**The argument is the family and the name column, joined by a colon.** The row
+keyed `azure-aks` with name `compute/Kubernetes_Services.svg` is passed as
+`azure:compute/Kubernetes_Services.svg`; `aws-lambda` with name `lambda` is
+`aws:lambda`. `list_icons.py --search` prints the argument ready to paste. The key
+itself is not an argument: passing it raises `KeyError`.
 
 ```python
 icon_box(40, 80, 220, 60, "Order Handler", fill=..., icon="aws:lambda")
@@ -94,11 +96,11 @@ Image icons, not stencils: the style carries a relative path to an SVG that draw
 | AI Search | `azure-ai-search` | `ai_machine_learning/Serverless_Search.svg` | — |
 | Azure Kubernetes Service | `azure-aks` | `compute/Kubernetes_Services.svg` | — |
 | API Management | `azure-api-management` | `app_services/API_Management_Services.svg` | — |
-| Application Gateway | `azure-app-gateway` | `networking/Application_Gateway_Containers.svg` | — |
+| Application Gateway | `azure-app-gateway` | `networking/Application_Gateways.svg` | — |
 | Application Insights | `azure-app-insights` | `devops/Application_Insights.svg` | — |
-| App Service | `azure-app-service` | `app_services/App_Service_Certificates.svg` | — |
+| App Service | `azure-app-service` | `app_services/App_Services.svg` | — |
 | Blob Storage | `azure-blob` | `general/Blob_Block.svg` | — |
-| Container Apps | `azure-container-apps` | `networking/Application_Gateway_Containers.svg` | — |
+| Container Apps | `azure-container-apps` | `other/Container_App_Environments.svg` | — |
 | Cosmos DB | `azure-cosmos-db` | `databases/Azure_Cosmos_DB.svg` | — |
 | Data Factory | `azure-data-factory` | `databases/Data_Factory.svg` | — |
 | Microsoft Entra ID | `azure-entra-id` | `identity/Entra_Connect.svg` | — |
@@ -114,10 +116,10 @@ Image icons, not stencils: the style carries a relative path to an SVG that draw
 | Azure PostgreSQL | `azure-postgresql` | `databases/Azure_Database_PostgreSQL_Server.svg` | — |
 | Azure Cache for Redis | `azure-redis` | `databases/Cache_Redis.svg` | — |
 | Service Bus | `azure-service-bus` | `general/Service_Bus.svg` | — |
-| Azure SQL Database | `azure-sql` | `databases/Azure_Database_MySQL_Server.svg` | — |
+| Azure SQL Database | `azure-sql` | `databases/SQL_Database.svg` | — |
 | Synapse Analytics | `azure-synapse` | `analytics/Azure_Synapse_Analytics.svg` | — |
 | Virtual Machine | `azure-vm` | `compute/Virtual_Machine.svg` | — |
-| Virtual Network | `azure-vnet` | `networking/Virtual_Network_Gateways.svg` | — |
+| Virtual Network | `azure-vnet` | `networking/Virtual_Networks.svg` | — |
 
 ## Google Cloud — `gcp-*` (18)
 
