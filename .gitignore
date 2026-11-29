@@ -5,8 +5,8 @@ __pycache__/
 .ruff_cache/
 
 # Local dev environment (see docs/CONTRIBUTING.md)
-# No trailing slash: .venv is a symlink to ~/Python-Envs/<name>, not a
-# directory, and a "dir/" pattern would not match it.
+# No trailing slash: .venv may be a symlink to an environment kept elsewhere,
+# and a "dir/" pattern would not match a symlink.
 .venv
 
 # macOS
@@ -26,3 +26,6 @@ __pycache__/
 # reviewed for sign-off, so the repo records what each phase actually looked
 # like. Regenerate with tools/render_examples.py — never hand-edit.
 !renders/*.png
+
+# Per-machine Claude Code permission rules
+.claude/

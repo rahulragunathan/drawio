@@ -5,8 +5,7 @@ This repo is a one-plugin Claude Code marketplace. The plugin's one skill,
 architecture diagrams. `skills/create-diagram/SKILL.md` is the model-facing reference and the
 product. Everything else supports it.
 
-Global shell, git, and process rules are the global standards that each agent installs from
-`dev-setup/standards/` (for Claude Code, `~/.claude/CLAUDE.md`). They are not
+General shell, git and process rules come from each contributor's own agent setup and are not
 restated here.
 
 ## Where things are written down
@@ -97,6 +96,9 @@ when touching `list_icons.py`.
 
 ## Decisions taken and not taken
 
+- **Dev dependencies take ranges, not pins.** `requirements-dev.txt` names lower bounds, and
+  dependabot proposes upgrades, so a lint or test tool moves forward on review rather than by
+  hand. Both reviewers raised it in the 2026-11-29 review; kept.
 - **No pip-installable helper library.** The helpers stay vendored inline in
   `assets/build_template.py` and each example. The skill has to work with no
   setup step, the helpers are short, and each generator grows its own
@@ -112,10 +114,12 @@ when touching `list_icons.py`.
   auto-route and lose lane reservation, source-coloured arrows, per-flow line
   styles, and label positions that survive a Desktop round-trip. Adding a layout
   engine would remove the reason to use this.
-- **Severity tiers stay.** `DIAGONAL`, `LABEL_BOX_OVERLAP` and
-  `SHORT_LABELLED_EDGE` warn rather than fail. All three rest on estimates — a
-  route the validator cannot fully verify, or a character-count label width —
-  and were calibrated against real diagrams that looked good and tripped them.
+- **Severity tiers stay.** `DIAGONAL`, `LABEL_BOX_OVERLAP`,
+  `SHORT_LABELLED_EDGE` and `UNKNOWN_ICON` warn rather than fail. The first three
+  rest on estimates — a route the validator cannot fully verify, or a
+  character-count label width — and were calibrated against real diagrams that
+  looked good and tripped them. `UNKNOWN_ICON` checks a bundled list, and a newer
+  draw.io build can ship names the list does not hold yet.
 - **`preview.py` does not unwrap `light-dark(l,d)`.** `light()` returns neutral
   grey for any colour matplotlib cannot parse, so a pre-1.3.0 diagram previews
   in grey rather than failing. Render the PNG for a faithful picture of an

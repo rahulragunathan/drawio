@@ -4,8 +4,16 @@ Open defects, most severe first. [ROADMAP.md](ROADMAP.md) carries the one-line i
 file carries enough detail to pick an item up without digging.
 
 Each entry has a stable ID — use it in branch names (`bugfix/ki-02-<slug>`) and in the
-CHANGELOG entry that closes it. When fixed, delete it from here and from the ROADMAP index;
-the record lives in [CHANGELOG.md](../CHANGELOG.md). IDs are never reused.
+CHANGELOG entry that closes it. How an entry enters and closes is in [ROADMAP.md](ROADMAP.md).
+
+The `project-docs` roadmap check reads these levels, Severity, Likelihood, Path and Area below, in row order,
+from the template bundled with `project-docs`. In a project's own copy the tables are for
+reading: editing them changes nothing. Severity and Likelihood are required, and ROADMAP mirrors
+them. Path and Area are optional for now; check validates them when present, and ROADMAP does not
+mirror them.
+
+**Steps To Reproduce** say how to make the defect happen, from a clean start. **Example
+Scenario** says why it matters, in the project's own terms.
 
 ## Severity
 
@@ -16,627 +24,551 @@ the record lives in [CHANGELOG.md](../CHANGELOG.md). IDs are never reused.
 | **Medium** | Wrong under conditions the operator can notice or work around. |
 | **Low** | Cosmetic, or wrong in a field nothing consumes. |
 
+**Severity is the consequence if it fires, and nothing about how often.**
+
+## Likelihood
+
+| Level | Means |
+| ------- | ------- |
+| **Almost Always** | Anyone following the documented workflow hits it. |
+| **Likely** | Hit whenever a common condition holds — a second machine, an overlapping run, a particular option. |
+| **Rare** | Needs an unusual trigger, or only bites in combination with another failure. |
+
+**Judge the harm, not the code path.** A wrong value computed on every run is `Rare` when it only
+misleads after something else has already failed, and **a defect that is always present but
+harmful only in combination is `Rare`**. Conversely, if a documented step is what triggers it,
+that is `Almost Always` for everyone who follows the step, however unusual it looks from outside.
+
+**Rate both, because one number cannot carry both.** `Rare · Critical` and `Almost Always · Low`
+are opposite kinds of work — the first is a landmine, the second is friction — and a single
+rating hides which you are looking at. Both still get fixed.
+
+## Path
+
+| Level | Means |
+| ------- | ------- |
+| **Happy Path** | The documented workflow, run normally, with ordinary inputs. |
+| **Unusual Input** | Odd but legal data: strange names, exotic formats, a rarely used option. |
+| **External Interference** | Another process or user writing the same files, a crash or kill mid-run, a hostile local writer, a filesystem quirk. |
+
+## Area
+
+| Level | Means |
+| ------- | ------- |
+| **Code** | The defect is in code that runs. |
+| **Docs** | The defect is in prose: a skill, a README, a comment. |
+| **Tests** | The defect is in a test or its fixture. |
+
+**Path is what kind of use reaches the defect; Area is what kind of file holds it.** A README step
+that breaks the workflow is `Docs` on the `Happy Path`.
+
+**A grouped entry** holds deferred findings that do not get an entry of their own (see
+`external-review`, "Filing deferred known issues") and that share one unit and one kind of
+defect. Its title names both (`Edge cases in install-link.sh`). It is rated by its most severe
+member, and its **Where** cites the unit. Each section lists the members, one bullet or step
+each, and each member keeps its own Source. When a member is fixed, remove it from the list;
+close the entry when none is left.
+
 ---
 
-<a id="ki-02"></a>
+<a id="ki-14"></a>
 
-## KI-02 — A compressed .drawio validates as clean no matter what it contains
+## KI-14 — Catalog keys do not become working icon arguments
 
 **Severity:** High
-**Where:** [scripts/validate.py:354](../skills/create-diagram/scripts/validate.py#L354), `parse_drawio`
+**Likelihood:** Almost Always
+**Path:** Happy Path
+**Area:** Code
+**Where:** [icons.md](../skills/create-diagram/references/icons.md) — `**Swap the first hyphen for a colon.**`
 
-### What happens
+### What Happens
 
-`parse_drawio` parses the file as plain XML and walks `mxCell` elements:
+The catalog keys rows as `family-name`, and SKILL.md and `icons.md` say to swap the first
+hyphen for a colon before passing the key to `icon_box()` or `icon_node()`. For many rows the
+result is not the name the helper needs: `azure-aks` becomes `azure:aks`, which the helper
+turns into `image=img/lib/azure2/aks`, while the row's file is
+`compute/Kubernetes_Services.svg`; `aws-api-gateway` becomes `resIcon=mxgraph.aws4.api-gateway`,
+while the row says `api_gateway`. `--search` prints the catalog key, not the callable name.
+This was KI-01, found again by both reviewers.
 
-```python
-tree = ET.parse(path)
-root = tree.getroot()
-...
-for cell in root.findall(".//mxCell"):
-```
+### Steps To Reproduce
 
-draw.io also writes a **compressed** form, where `<diagram>` holds a single
-base64 string of deflate-compressed, URL-encoded XML and there are no `mxCell`
-descendants at all. Nothing decodes it and nothing notices it is missing, so
-`boxes` and `edges` come back empty, every check iterates over nothing, and the
-CLI prints `✓ no violations` and exits 0.
+1. Run `list_icons.py --search aks` and swap the hyphen, as the docs say.
+2. Build a diagram with `icon_box(..., icon="azure:aks")` and render it.
+3. The icon is blank, and `UNKNOWN_ICON` warns.
 
-The failure is silent and inverted: the emptier the parse, the cleaner the
-result looks.
+### Example Scenario
 
-### Example scenario
+An agent following the skill picks five Azure icons from the catalog, and two of them render
+as empty boxes.
 
-Reproduced against the repo at 1.4.0, using the suite's own `build_crossing`
-fixture:
+### Notes For A Fix
 
-```text
-UNCOMPRESSED -> exit 1 | ✗ CROSSING: edge '' (A → C) segment (180.0, 225.0)→(500.0, 225.0) …
-COMPRESSED   -> exit 0 | ✓ no violations
-```
+Make the helpers accept the catalog key as written, or make `--search` print the exact
+argument, and test every catalog row through the helper and the validator. Then drop the
+"swap the hyphen" text from SKILL.md and `icons.md`.
 
-Same diagram, same violation, opposite verdict. Any diagram a user saved from
-draw.io with compression on — the browser app's default for some save paths —
-passes review without being looked at.
-
-### Notes for a fix
-
-Detect and decode before parsing: when a `<diagram>` element has no `mxCell`
-child but non-empty text, treat the text as base64 → `zlib.decompress(data,
--15)` → `urllib.parse.unquote` → parse that as XML. All three steps are stdlib,
-so the constraint in [AGENTS.md](../AGENTS.md) holds.
-
-Decide deliberately whether an undecodable `<diagram>` is an error or a warning.
-Failing loudly is the safer default here — the whole defect is that "nothing
-found" currently reads as "nothing wrong". A file with zero parsed cells should
-never report clean; that guard is worth adding on its own, independently of
-compression support, because it also catches a malformed file.
-
-Bundle with [KI-03](#ki-03): both are defects in how the file is read rather
-than in any check, and both want the same new fixture family.
-
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+**Source:** gemini-4-neon-high (neon-c2-1, neon-c2-7), gpt-6.2-sol:high (sol-23) — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-03"></a>
+<a id="ki-15"></a>
 
-## KI-03 — Multi-page diagrams are merged into one canvas by non-unique cell IDs
+## KI-15 — AWS and Kubernetes icons draw a white glyph with no fill by default
 
 **Severity:** High
-**Where:** [scripts/validate.py:362](../skills/create-diagram/scripts/validate.py#L362), `parse_drawio`
+**Likelihood:** Likely
+**Path:** Happy Path
+**Area:** Code
+**Where:** [build_template.py](../skills/create-diagram/assets/build_template.py) — `strokeColor=#ffffff;{paint}`
 
-### What happens
+### What Happens
 
-The parser searches from the document root:
+For a wrapper family, `icon_style()` draws the glyph in white and adds a fill only when given
+one:
 
 ```python
-edge_ids = {c.get("id") for c in root.findall(".//mxCell") if c.get("edge") == "1"}
+paint = f"fillColor={fill};" if fill else ""
+if wrapper:
+    return (
+        f"{common}{label}strokeColor=#ffffff;{paint}"
 ```
 
-`.//mxCell` descends into **every** `<diagram>` page, and the results go into a
-single `boxes` dict keyed by cell ID. Cell IDs are unique per page, not per
-file, and draw.io hands out `2`, `3`, `4`… on each new page. Page two's box `2`
-therefore overwrites page one's box `2`.
+`icon_node()` passes no fill, and `icons.md`'s own first example omits it, so the glyph is
+white on draw.io's default white fill.
 
-The consequences run in both directions. An edge on page one can resolve its
-source to a shape on page two and be checked against coordinates it never
-touches; two shapes that overlap only because they live on different pages are
-reported as colliding; and a genuine violation on an overwritten shape
-disappears.
+### Steps To Reproduce
 
-### Example scenario
+1. Build `icon_node(40, 80, "Order Handler", icon="aws:lambda")` from `icons.md`'s example.
+2. Render it: the tile is a blank white square.
 
-A user keeps a system diagram on page 1 and a sequence detail on page 2, both
-generated by draw.io with default IDs. Page 2 has a box at (100, 100); page 1
-has an unrelated box with the same ID at (900, 600). Validation reports a
-`CROSSING` on page 1 against a rectangle that only exists on page 2, and the
-user cannot find the box the message names.
+### Example Scenario
 
-### Notes for a fix
+A diagram's AWS icons look blank in the light render, and the validator reports nothing, since
+the name is real.
 
-Parse per `<diagram>` element and validate each page independently, reporting
-violations with the page name. `validate()` currently returns a flat list of
-strings, and `main()` prints them under one filename heading, so the page label
-has to be carried into the message text or the return type has to change —
-`tools/render_examples.py` and the skill's `scripts/preview.py` both consume
-`validate()`/`parse_drawio`, so check those call sites before changing a
-signature.
+### Notes For A Fix
 
-The narrower alternative is to namespace IDs by page index during the parse.
-That fixes collisions without restructuring, but leaves cross-page geometry
-being compared as if it were one canvas, so it is a half-fix.
+Default the fill to the family's brand colour when none is given, or require `icon_fill` for a
+wrapper family. Test the style string for each wrapper family with no fill passed.
 
-Bundle with [KI-02](#ki-02).
-
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+**Source:** gemini-4-neon-high (neon-c2-2) — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-04"></a>
+<a id="ki-16"></a>
 
-## KI-04 — Stub squaring accepts a stub that leaves the anchor in the wrong direction
+## KI-16 — --refresh on the current Desktop would drop 91 stencil names
 
 **Severity:** High
-**Where:** [scripts/validate.py:495-516](../skills/create-diagram/scripts/validate.py#L495-L516), `_square_front` / `_square_back`
+**Likelihood:** Likely
+**Path:** Happy Path
+**Area:** Code
+**Where:** [list_icons.py](../skills/create-diagram/scripts/list_icons.py) — `if "--refresh" in argv:`
 
-### What happens
+### What Happens
 
-Both helpers bail out as soon as the first segment is axis-aligned:
+`--refresh` rebuilds `icon_names.txt.gz` from the stencil files inside draw.io Desktop. Build
+32.7.4 packs many stencils into `js/stencils.min.js`, which the extractor does not read, so a
+refresh against it writes an index missing 91 names, all `mxgraph` stencils such as the
+`k8s-*` set. `--verify` already shows it: against 32.7.4 it reports 91 unresolved names.
 
-```python
-a, nxt = pts[0], pts[1]
-if segment_is_orthogonal(a, nxt):
-    return pts
-```
+### Steps To Reproduce
 
-`segment_is_orthogonal` answers "horizontal **or** vertical". The `horizontal`
-argument — which side of the box the anchor sits on, and therefore which way
-draw.io's `orthogonalEdgeStyle` must leave — is computed and then ignored on
-this path.
+1. With draw.io Desktop 32.7.4 installed, run `python
+   skills/create-diagram/scripts/list_icons.py --verify`.
+2. It reports 91 unresolved names. `--refresh` would write the index without them.
 
-So an edge exiting a right-side anchor (`exitX=1`) whose first waypoint sits
-directly *below* the anchor is accepted as a vertical stub. draw.io renders it
-as a jetty out to the right, then down, then back in. The validator checks a
-route that is not drawn: crossings along the real horizontal stub are missed,
-and the reconstructed vertical line often hugs or clips the source box.
+### Example Scenario
 
-This is the same class of bug that stub squaring exists to prevent, in the one
-case the early return skips. `tests/test_validate.py`'s stub guard covers only a
-diagonal stub, which is the branch that does work.
+The next maintainer refresh ships an index without the Kubernetes icons, and every diagram that
+uses one gets an `UNKNOWN_ICON` warning for a name that renders fine.
 
-### Example scenario
+### Notes For A Fix
 
-`edge(src, dst, exitX=1, exitY=0.5, waypoints=[(x_of_anchor, 600)])` with a box
-sitting to the right of the source at y≈300. draw.io draws the arrow out to the
-right and straight through that box; the validator models a clean vertical drop
-and reports no `CROSSING`.
+Read the packed `js/stencils.min.js` as well, and refuse to write an index that drops names
+`--verify` would report, so a refresh can never shrink the catalog silently. This was ENH-05.
 
-### Notes for a fix
-
-Replace the orthogonality test with a direction test: the front stub is already
-correct only when it travels along the required axis — horizontal when
-`horizontal` is `True`, vertical when it is `False`. Otherwise insert the corner.
-`_square_back` needs the mirrored change.
-
-Watch the `None` case: `_anchor_travels_horizontally` returns `None` for an
-unanchored or interior-anchored endpoint, and both helpers must keep returning
-`pts` untouched there — that is not a wrong direction, it is an unknown one.
-
-Guard with a fixture per side (right-edge anchor with a vertically aligned
-waypoint, bottom-edge anchor with a horizontally aligned one) that must fire,
-plus the existing diagonal-stub guard that must not.
-
-**Both reviewers found this independently.**
-
-**Source:** gpt-5.6-sol, gemini-3.1-pro-high — repo review, 1.4.0
+**Source:** gpt-6.2-sol:high (sol-1) — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-05"></a>
+<a id="ki-17"></a>
 
-## KI-05 — A label in a separate edgeLabel cell escapes every label check
+## KI-17 — The validator can report clean on a file it did not fully read
 
 **Severity:** High
-**Where:** [scripts/validate.py:389](../skills/create-diagram/scripts/validate.py#L389) and [:466](../skills/create-diagram/scripts/validate.py#L466), `parse_drawio`
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Code
+**Where:** [validate.py](../skills/create-diagram/scripts/validate.py) — `def parse_drawio(`
 
-### What happens
+### What Happens
 
-An edge's label text is read only from the edge cell itself:
+A grouped entry: how a `.drawio` file is read.
 
-```python
-Edge(cid, cell.get("source"), ..., cell.get("value") or "", ...)
-```
+- A compressed diagram, and XML that is not a diagram, parse to no cells and report zero
+  violations. Source: gpt-6.2-sol:high (sol-2), gemini-4-neon-high (neon-c3-2). This was KI-02.
+- A multi-page file merges its pages, so cell IDs collide and one page's shapes are checked
+  against another's. Source: gpt-6.2-sol:high (sol-3), gemini-4-neon-high (neon-c3-3). This was
+  KI-03.
+- Cells wrapped in `<object>` or `<UserObject>`, grouped edges and relative vertices lose
+  their coordinates or labels. Source: gpt-6.2-sol:high (sol-6), gemini-4-neon-high
+  (neon-c3-9). This was KI-05 and KI-06.
+- Malformed numbers or attributes crash the whole batch. Source: gpt-6.2-sol:high (sol-11),
+  gemini-4-neon-high (neon-c3-8).
 
-But draw.io Desktop moves a label onto its own child vertex on round-trip, and
-the parser drops that vertex entirely:
+### Steps To Reproduce
 
-```python
-if geom.get("relative") == "1" or parent_id in edge_ids:
-    continue
-```
+1. Save any diagram from Desktop with compression on.
+2. Run `validate.py` on it: "0 violations".
 
-Skipping it as an *obstacle* is right — its geometry is a fraction along the
-edge, not a rectangle. Skipping its *text* is not. The parent edge keeps
-`label == ""`, so `LABEL_OVERLAP`, `LABEL_BOX_OVERLAP` and
-`SHORT_LABELLED_EDGE` all treat the edge as unlabelled and never run, while the
-label is plainly visible in draw.io.
+### Example Scenario
 
-[SKILL.md](../skills/create-diagram/SKILL.md) documents separate `edgeLabel` children as a normal
-Desktop round-trip artifact, so this is the expected shape of any hand-tuned
-file — exactly the files most likely to have label problems.
+Desktop saves uncompressed by default and the skill writes one page, so this needs a file made
+another way. When it happens, a broken diagram passes.
 
-### Example scenario
+### Notes For A Fix
 
-Generate a diagram, open it in Desktop, drag one edge label to a better spot,
-save. The label now lives in a child cell. Re-run the validator: it reports no
-label violations at all for that edge, including a label parked squarely on top
-of another one.
+Decompress `<diagram>` content, refuse a file with no cells, and read pages apart.
 
-### Notes for a fix
-
-While skipping the child, hoist its `value` onto the parent edge, and take its
-`mxGeometry` `x` (position along the path) and `offset` point as the label
-position — which is also what [KI-08](#ki-08) needs. Handle more than one child
-label per edge by taking the first non-empty one.
-
-Bundle with [KI-06](#ki-06) and [KI-08](#ki-08): all three are about reading a
-label's text and position out of the shapes draw.io actually writes.
-
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-01"></a>
+<a id="ki-18"></a>
 
-## KI-01 — The icon catalog publishes keys the generator helpers reject
+## KI-18 — Validator geometry differs from draw.io in edge cases
+
+**Severity:** High
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Code
+**Where:** [validate.py](../skills/create-diagram/scripts/validate.py) — `def edge_polyline(`
+
+### What Happens
+
+A grouped entry: shapes and routes the validator models differently from draw.io.
+
+- Stub squaring can bend the wrong way, so the checks inspect a route draw.io does not draw.
+  Source: gpt-6.2-sol:high (sol-4), gemini-4-neon-high (neon-c3-4). This was KI-04.
+- An icon parented to a group is taken for decoration and skipped by the crossing check.
+  Source: gpt-6.2-sol:high (sol-7), gemini-4-neon-high (neon-c3-1).
+- The caption obstacle includes empty space beside the glyph, a false positive. Source:
+  gpt-6.2-sol:high (sol-8), gemini-4-neon-high (neon-c3-5).
+- A short container's title band is not clipped, and the title-band check can miss a real
+  crossing. Source: gpt-6.2-sol:high (sol-9), gemini-4-neon-high (neon-c3-15). This was KI-07.
+
+### Steps To Reproduce
+
+1. Make an edge whose two anchors are misaligned on the same axis, with no waypoints.
+2. draw.io draws a Z-bend; the validator checks an L-bend.
+
+### Example Scenario
+
+The skill always emits waypoints and parents icons to layer 1, so its own diagrams avoid these.
+A diagram edited by hand can trip them.
+
+### Notes For A Fix
+
+Each member needs its own test against a render; KI-21 is the related label-position issue.
+
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
+
+---
+
+<a id="ki-19"></a>
+
+## KI-19 — Maintainer tools can report success without doing the work
+
+**Severity:** High
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Code
+**Where:** [render_png.py](../skills/create-diagram/scripts/render_png.py) — `Wrote {out_path}`
+
+### What Happens
+
+A grouped entry: `render_png.py`, `tools/render_examples.py`, `preview.py` and `list_icons.py`.
+
+- `render_png.py` reports "Wrote" whenever the CLI exits 0, without checking that a PNG
+  appeared, and a filename starting with `-` reaches the CLI as an option. Source:
+  gpt-6.2-sol:high (sol-13, sol-14), gemini-4-neon-high (neon-c2-4, neon-c2-8, neon-c2-12).
+- `render_examples.py` passes when a generator writes no `.drawio`, leaves stale PNGs behind,
+  hides export errors, and lets two examples overwrite one output. Source: gpt-6.2-sol:high
+  (sol-27, sol-28), gemini-4-neon-high (neon-c4-1 to neon-c4-4, neon-c4-6).
+- Outputs can follow a planted symlink. Source: gpt-6.2-sol:high (sol-15).
+- `preview.py` crashes on compressed files and draws some styles differently from draw.io.
+  Source: gpt-6.2-sol:high (sol-29, sol-30), gemini-4-neon-high (neon-c2-5, neon-c2-10).
+- `list_icons.py` trusts archive sizes and member types, treats unknown flags as a search, and
+  its refresh guard trusts any `.git`. Source: gpt-6.2-sol:high (sol-19, sol-20, sol-21,
+  sol-24), gemini-4-neon-high (neon-c2-6, neon-c2-9, neon-c2-11). This was KI-12.
+
+### Steps To Reproduce
+
+1. Make a generator in `examples/` that writes nothing.
+2. Run `tools/render_examples.py`: it reports success for the batch.
+
+### Example Scenario
+
+A renamed example stops producing output, and the sign-off review looks at last phase's PNGs.
+
+### Notes For A Fix
+
+Check each output exists and is newer than its input; fail a generator that writes nothing.
+
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
+
+---
+
+<a id="ki-20"></a>
+
+## KI-20 — Several Azure catalog rows show a different product
 
 **Severity:** Medium
-**Where:** [references/icons.md](../skills/create-diagram/references/icons.md) · [scripts/list_icons.py:253-256](../skills/create-diagram/scripts/list_icons.py#L253-L256) · [assets/build_template.py:405-406](../skills/create-diagram/assets/build_template.py#L405-L406)
+**Likelihood:** Likely
+**Path:** Happy Path
+**Area:** Code
+**Where:** [icons.md](../skills/create-diagram/references/icons.md) — `databases/Azure_Database_MySQL_Server.svg`
 
-### What happens
+### What Happens
 
-There are two icon key formats and the workflow crosses them.
+Every path resolves, so the validator is satisfied, but some rows point at another service's
+SVG: SQL Database at `Azure_Database_MySQL_Server.svg`, App Service at App Service
+Certificates, Virtual Network at VNet gateways, and Container Apps and Application Gateway at
+one shared file. The right SVGs ship with draw.io: `SQL_Database.svg`, `App_Services.svg`,
+`Virtual_Networks.svg`, `Application_Gateways.svg`.
 
-The catalog and its tooling use a **hyphen**. `load_catalog()` splits the family off the
-front of the key:
+### Steps To Reproduce
 
-```python
-key = m.group("key")
-family = key.split("-", 1)[0]
-```
+1. Build `icon_box(..., icon="azure:databases/Azure_Database_MySQL_Server.svg")` from the
+   "Azure SQL Database" row.
+2. Render it: the MySQL logo appears.
 
-so `--search lambda` prints `aws-lambda`, and `references/icons.md` opens with
+### Example Scenario
 
-```python
-icon_box(40, 80, 220, 60, "Order Handler", fill=..., icon="aws-lambda")
-```
+An Azure diagram labels a box "SQL Database" under a MySQL icon, which a reviewer reads as a
+mistake in the architecture.
 
-The helpers use a **colon**. `icon_style()` in `assets/build_template.py` and in both
-examples does:
+### Notes For A Fix
 
-```python
-family, _, name = str(icon).partition(":")
-kind, prefix, wrapper, glyph_key, bare = ICON_FAMILIES[family]
-```
+Correct the rows in `icons.md`, then regenerate whatever reads the table, and add a test that
+pins these rows to their files.
 
-`"aws-lambda".partition(":")` yields the family `aws-lambda`, which is not a key of
-`ICON_FAMILIES`, so the lookup raises. The two forms are related by replacing the first
-hyphen with a colon, and nothing says so.
-
-SKILL.md compounds it. Under "Choosing an icon" it states that names live in
-`references/icons.md` as `family:name`. They do not — the catalog lists `aws-lambda` with
-the draw.io name `lambda` in a separate column.
-
-### Example scenario
-
-Follow the documented workflow exactly:
-
-```bash
-python skills/create-diagram/scripts/list_icons.py --search lambda      # prints: aws-lambda   lambda
-```
-
-Paste that key into a generator copied from the template:
-
-```python
-icon_box(620, 160, 220, 64, "<b>Handler</b>", fill=COMPUTE, icon="aws-lambda")
-```
-
-Running it raises `KeyError: 'aws-lambda'` before any XML is written. The user has to guess
-that `aws:lambda` is meant. Verified against `assets/build_template.py` at the current
-commit; `aws:lambda` returns
-`shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;` as intended.
-
-### Notes for a fix
-
-Pick one format and make everything speak it. The colon form is the one the helpers, both
-examples and SKILL.md already use, and it is the form that ends up in a diagram — so the
-cheaper move is to change what the catalog side *emits*, not what the helpers accept:
-
-- `--search` should print the string a user pastes (`aws:lambda`), not the internal row key.
-- `references/icons.md`'s opening snippet must use the same string as its tables.
-- `load_catalog()` keys the catalog dict on the row key, and `qualified_names()` and the
-  `--verify` path both read `entry["family"]`. Changing the row key format touches
-  `tests/test_list_icons.py`, which asserts parsed keys directly.
-
-Accepting the hyphen form in `icon_style()` as well is a one-line alternative
-(`partition(":")` then `partition("-")`), but it leaves two spellings in circulation and
-does not fix the SKILL.md claim.
-
-**The regression net is the gap that let this through:** no test builds a diagram from a key
-the catalog actually publishes. Add one that reads a key out of `load_catalog()`, feeds it to
-the template's `icon_style()`, and asserts a valid stencil name comes back. That test fails
-today and would have caught this on the commit that introduced the catalog.
-
-**Source:** found during the 1.4.0 documentation drift check.
+**Source:** gemini-4-neon-high (neon-c2-3), gpt-6.2-sol:high (sol-25) — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-06"></a>
+<a id="ki-21"></a>
 
-## KI-06 — Labels on `<object>` wrappers are lost
+## KI-21 — Label checks test the midpoint of the longest segment, not draw.io's label spot
 
 **Severity:** Medium
-**Where:** [scripts/validate.py:408](../skills/create-diagram/scripts/validate.py#L408) and [:466](../skills/create-diagram/scripts/validate.py#L466), `parse_drawio`
+**Likelihood:** Likely
+**Path:** Happy Path
+**Area:** Code
+**Where:** [validate.py](../skills/create-diagram/scripts/validate.py) — `def edge_label_center(`
 
-### What happens
+### What Happens
 
-The parser reaches cells with `root.findall(".//mxCell")` and reads text with
-`cell.get("value")`. When draw.io attaches metadata to a cell it wraps it:
+`edge_label_center()` places an edge label at the midpoint of the route's longest segment.
+draw.io places it halfway along the whole route, and applies the label's own `mxGeometry`
+offset, so on L- and Z-routes `LABEL_OVERLAP`, `LABEL_BOX_OVERLAP` and the endpoint checks
+test the wrong spot. `SHORT_LABELLED_EDGE` also compares a horizontal text width with a
+vertical edge's length. The code calls this an approximation; SKILL.md's check table does not.
+This was KI-08, found again.
 
-```xml
-<object label="Publish Events" tooltip="…" id="7">
-  <mxCell style="…" edge="1" parent="1" source="3" target="5">…</mxCell>
-</object>
-```
+### Steps To Reproduce
 
-The visible text is now the wrapper's `label` attribute, and the inner `mxCell`
-has no `value`. `.//mxCell` still finds the cell, so the shape or edge is
-checked geometrically, but its label is empty — the same blind spot as
-[KI-05](#ki-05), reached by a different route. Violation messages for these
-cells also print blank names, which makes them hard to act on.
+1. Make a labelled L-route whose long leg is far from its midpoint, and put a box where draw.io
+   draws the label.
+2. Validate: no warning. Render: the label sits on the box.
 
-Note the ID moves too: on a wrapped cell the `id` lives on the `<object>`, so an
-edge referencing it by `source`/`target` may not resolve.
+### Example Scenario
 
-### Example scenario
+A label covers an unrelated box in the render while the validator reports clean.
 
-Add a link or a tooltip to an edge in draw.io — a common thing to do on a
-diagram meant for sharing — and that edge's label silently stops being measured.
+### Notes For A Fix
 
-### Notes for a fix
+Compute the arc-length midpoint and apply the stored offset, or narrow the claim in SKILL.md
+to what the code does. Either needs a test against a real render.
 
-Iterate over `<object>` elements as well, or walk the tree once and, for each
-`mxCell`, look at its parent element for `label` and `id`. Prefer the wrapper's
-`label` when the cell's own `value` is empty. Add a fixture with a wrapped edge
-and a wrapped box.
-
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+**Source:** gpt-6.2-sol:high (sol-5, sol-10), gemini-4-neon-high (neon-c3-10, neon-c3-12) — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-07"></a>
+<a id="ki-22"></a>
 
-## KI-07 — The title-band exemption applies to every vertical segment of the edge
+## KI-22 — Icon reference checks miss some broken names
 
 **Severity:** Medium
-**Where:** [scripts/validate.py:987](../skills/create-diagram/scripts/validate.py#L987), `validate`
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Code
+**Where:** [validate.py](../skills/create-diagram/scripts/validate.py) — `out.append(("remote", image))`
 
-### What happens
+### What Happens
 
-```python
-if segment_is_vertical(a, b) and edge_endpoint_inside(edge, boxes, box):
-    continue
-```
+A grouped entry: `UNKNOWN_ICON`.
 
-`edge_endpoint_inside` asks a question about the **edge**, not about the
-segment being tested. Once either endpoint sits anywhere inside a container,
-*every* vertical segment of that edge is exempted from `TEXT_OVERLAP` against
-that container — not just the entry stub that reaches the endpoint.
+- Image names are matched without regard to case, so a path draw.io cannot load passes on a
+  case-sensitive server. Source: gpt-6.2-sol:high (sol-22), gemini-4-neon-high (neon-c3-7).
+  This was KI-09.
+- A broken `data:` SVG passes, and the remote check can be bypassed by case or scheme.
+  Source: gpt-6.2-sol:high (sol-16), gemini-4-neon-high (neon-c3-6, neon-c3-13).
 
-The documented intent, in [AGENTS.md](../AGENTS.md), is narrower: "the exemption
-needs a *vertical* segment and an endpoint geometrically inside the container."
-The horizontal half is genuinely narrow and `build_text_overlap_inside` guards
-it. The vertical half is wider than it reads.
+### Steps To Reproduce
 
-### Example scenario
+1. Use `image=img/lib/azure2/compute/function_apps.svg` (lower case).
+2. Validate: no warning.
 
-A wide zone holds a service at its left edge. An edge starts at that service,
-runs left out of the zone, up, right along the top, and then drops vertically
-through the zone's title text on its way to a box further right inside the same
-zone. That second vertical segment strikes through the title, and it is
-exempted because the edge's source is inside the zone.
+### Example Scenario
 
-### Notes for a fix
+A hand-typed path renders on Desktop for macOS and breaks on a case-sensitive web host.
 
-Test proximity, not membership: exempt a vertical segment only when it is the
-segment that actually reaches an inside endpoint — the first or last segment of
-the polyline whose far end is that endpoint. `edge_endpoint_inside` already
-resolves the endpoints, so the extra condition is which segment index is being
-tested.
+### Notes For A Fix
 
-Add a fixture with two vertical segments against the same container, one an
-entry stub and one a fly-over, and assert exactly one violation.
+Match case exactly and suggest the right case; decode a `data:` URI and check it parses.
 
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-08"></a>
+<a id="ki-23"></a>
 
-## KI-08 — A label's position ignores the path-relative geometry draw.io stores
+## KI-23 — Helper text and style values are not escaped
 
 **Severity:** Medium
-**Where:** [scripts/validate.py:553](../skills/create-diagram/scripts/validate.py#L553), `edge_label_center`; [:448-451](../skills/create-diagram/scripts/validate.py#L448-L451), `parse_drawio`
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Code
+**Where:** [build_template.py](../skills/create-diagram/assets/build_template.py) — `def sub(text, size=11):`
 
-### What happens
+### What Happens
 
-`edge_label_center` places a label at the midpoint of the polyline's longest
-segment, plus the `offset` point:
+`sub()`, `desc()` and the style builders insert text and values as given, so a `<` or `&` in a
+label, or a `;` in a style value, breaks the label or the style. Output encoding follows the
+locale. Source: gpt-6.2-sol:high (sol-17), gemini-4-neon-high (neon-c1-8, neon-c2-13,
+neon-c2-14).
 
-```python
-"""draw.io places labels at the polyline's geometric center (midpoint of
-its longest segment, roughly). We approximate by ..."""
-```
+### Steps To Reproduce
 
-draw.io actually positions a label at a *fraction along the whole path*, stored
-as `x` on the label's `mxGeometry` (−1 to 1), with `offset` as a further nudge.
-The parser reads only the `offset` mxPoint and never that `x`.
+1. Build `box(..., sub("p < 0.05"))` and render it.
+2. The label is cut off at the `<`.
 
-On a single-segment edge the two agree. On an L- or Z-shaped route they diverge,
-and all three label checks then measure a rectangle that is not where the label
-is — missing real overlaps and inventing ones that are not there.
+### Example Scenario
 
-The docstring is honest that this is an approximation. The problem is that the
-docs do not carry that caveat, and the checks are trusted as exact.
+A box describing a threshold loses half its text.
 
-### Example scenario
+### Notes For A Fix
 
-A three-segment route whose long horizontal run is at the far end from the
-label. The user moved the label onto the short first hop in Desktop (setting
-`x=-0.8`); the validator still measures it over the long run, and misses that it
-now sits on top of a neighbouring box.
+Escape text in the helpers that build HTML labels, reject `;` in style values, and write with
+`encoding="utf-8"`.
 
-### Notes for a fix
-
-Parse `mxGeometry`'s `x` for the edge and for any child label cell (see
-[KI-05](#ki-05)), then walk the polyline by cumulative length to convert the
-fraction into a point. Fall back to the current longest-segment midpoint when no
-relative position is stored, which is what the skill's own generators produce —
-so the bundled examples must keep validating unchanged.
-
-Bundle with [KI-05](#ki-05) and [KI-06](#ki-06).
-
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-11"></a>
+<a id="ki-24"></a>
 
-## KI-11 — Some docs still read as if the skill were a checkout you edit
-
-**Severity:** Medium
-**Where:** [SKILL.md](../skills/create-diagram/SKILL.md) — `Tighten them for denser diagrams`
-
-### What happens
-
-Several texts assume a checkout. SKILL.md tells the reader to tune the validator's constants at the top of the installed `validate.py`, which edits the shared installed copy until the next sync replaces it. The template, example and `preview.py` docstrings name commands as `"${CLAUDE_SKILL_DIR}/scripts/…"`, which Claude Code fills in only inside SKILL.md, so the same text in a shell expands to `/scripts/…`. `build_aws_vpc_pipeline.py` still says `python examples/build_aws_vpc_pipeline.py`. CONTRIBUTING's release step validates `plugin.json` but not `marketplace.json`. AGENTS.md names `assets/build_template.py` with no folder.
-
-### Steps to reproduce
-
-1. Copy the template into a project and run the validate command its docstring gives, in a shell.
-2. Python looks for `/scripts/validate.py`.
-3. It should name a command that runs, or say the path comes from the skill.
-
-### Example scenario
-
-A user follows a docstring or SKILL.md's tuning advice and gets a missing file, or an edit that vanishes on the next sync.
-
-### Notes for a fix
-
-Keep `${CLAUDE_SKILL_DIR}` in SKILL.md only; docstrings say "the create-diagram skill's `scripts/validate.py`" or give checkout paths. Move threshold tuning to CONTRIBUTING (checkout only). Validate both manifests in CONTRIBUTING. Qualify AGENTS.md's paths.
-
-**Source:** gemini-4-neon-high — plugins-from-account phase review pass 1, 2026-11-28
-
----
-
-<a id="ki-12"></a>
-
-## KI-12 — The refresh guard trusts any .git above the catalog
-
-**Severity:** Medium
-**Where:** [list_icons.py](../skills/create-diagram/scripts/list_icons.py) — `def in_checkout(path: Path) -> bool:`
-
-### What happens
-
-`in_checkout()` accepts any `.git` in any parent folder and excludes only a literal `.claude/plugins`. A plugin folder under a `CLAUDE_CONFIG_DIR` elsewhere in a dotfiles repository, a symlinked plugins folder, or a vendored copy inside another repository all pass, so `--refresh` can write into an installed or vendored copy.
-
-### Steps to reproduce
-
-1. `git init` a fake home; put the skill at `.config/claude/plugins/synced/drawio/skills/create-diagram/` inside it.
-2. Run that copy's `list_icons.py --refresh`.
-3. The guard passes. It should refuse.
-
-### Example scenario
-
-A maintainer with a dotfiles repository and a moved Claude config folder refreshes the catalog into the installed plugin.
-
-### Notes for a fix
-
-Require the drawio repository's own root: `.git` and `.claude-plugin/plugin.json` at the folder three levels above `assets/`, rather than any ancestor.
-
-**Source:** gemini-4-neon-high — plugins-from-account phase review pass 1, 2026-11-28
-
----
-
-<a id="ki-09"></a>
-
-## KI-09 — Icon name matching is case-insensitive for image paths, which are not
+## KI-24 — Gaps in the drawio test suite
 
 **Severity:** Low
-**Where:** [scripts/validate.py:915](../skills/create-diagram/scripts/validate.py#L915), `validate`
+**Likelihood:** Likely
+**Path:** Happy Path
+**Area:** Tests
+**Where:** [test_validate.py](../tests/test_validate.py) — `def test_every_catalog_icon_passes_the_validator`
 
-### What happens
+### What Happens
 
-```python
-if ref in icon_universe or ref.lower() in lowered:
-    continue
-```
+A grouped entry: tests that pass with their behaviour removed, and gaps.
 
-The case-insensitive fallback is applied to every reference. For a **stencil**
-name that is reasonable — draw.io resolves those case-insensitively. For an
-**image path** like `img/lib/azure2/compute/Function_Apps.svg` it is wrong: that
-is a file path, resolved by a filesystem or a web server that may well be
-case-sensitive.
+- `test_every_catalog_icon_passes_the_validator` passes if `icon_references()` returns nothing.
+  Source: gemini-4-neon-high (neon-c4-8).
+- Several validator tests never run `validate()` or the CLI exit code, and two light-dark and
+  font-size tests pass with the parsing reverted. Source: gemini-4-neon-high (neon-c3-16,
+  neon-c4-9 to neon-c4-13).
+- Integration tests miss their artifact and have side effects on the machine; plugin and
+  refresh tests miss regressions. Source: gpt-6.2-sol:high (sol-39, sol-40),
+  gemini-4-neon-high (neon-c3-18). This was KI-13.
 
-So `UNKNOWN_ICON` accepts `function_apps.svg` because `Function_Apps.svg`
-exists, and the icon renders as a blank plate on a case-sensitive host.
+### Steps To Reproduce
 
-### Example scenario
+1. Make `icon_references()` return `[]`.
+2. Run `python -m pytest`: the catalog test still passes.
 
-An Azure icon typed with the wrong capitalisation validates clean, renders
-correctly on macOS, and renders blank when the same file is opened from a
-case-sensitive Linux checkout or served by a case-sensitive host.
+### Example Scenario
 
-### Notes for a fix
+A regression that turns off `UNKNOWN_ICON` ships with a green suite.
 
-`icon_references()` already returns a `kind` alongside each reference. Apply the
-lowercase fallback only for stencil kinds and require an exact match for image
-paths, with a did-you-mean that names the correctly-cased file. Add one fixture
-per kind.
+### Notes For A Fix
 
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+Assert on a non-empty result and on the exact violation each test names.
 
----
-
-<a id="ki-10"></a>
-
-## KI-10 — Only four exact HTML break spellings are treated as line breaks
-
-**Severity:** Low
-**Where:** [scripts/validate.py:600](../skills/create-diagram/scripts/validate.py#L600), `normalise_label`
-
-### What happens
-
-```python
-s = label.replace("</div>", "\n").replace("<div>", "\n")
-s = s.replace("<br/>", "\n").replace("<br>", "\n")
-```
-
-Four literal spellings. `<DIV>`, `<div style="...">`, `<br />` and any other
-valid variant fall through to the generic tag stripper below, which deletes them
-without breaking the line. A visibly two-line label is then measured as one line
-of double the width.
-
-This matters more than it looks, because it inverts the fix that
-`normalise_label` exists for: measuring a stacked label as one long line is
-exactly what produced false `SHORT_LABELLED_EDGE` warnings before 1.2.0. A
-Desktop round-trip can rewrite a bare `<div>` as `<div style="…">`, so a file
-that measured correctly when generated can start measuring wrong after an edit.
-
-### Example scenario
-
-`Verify<div style="text-align:center">Token</div>` measures as 11 characters on
-one line (~61 px) instead of two lines of ≤6 (~33 px). On a 40 px edge that is a
-`SHORT_LABELLED_EDGE` warning for a label that fits.
-
-### Notes for a fix
-
-Replace the literal `str.replace` chain with one case-insensitive regex for
-opening and closing `div` and `br` tags with optional attributes and optional
-self-closing slash — roughly `</?(?:div|br)\b[^>]*>`. The generic tag stripper
-below it stays as the catch-all for everything else.
-
-The parameterised cases in `tests/test_validate.py` cover the four exact
-spellings today; extend them with the attribute and uppercase variants.
-
-**Source:** gpt-5.6-sol — repo review, 1.4.0
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
 
 ---
 
-<a id="ki-13"></a>
+<a id="ki-25"></a>
 
-## KI-13 — The plugin and refresh tests miss some ways to break what they pin
+## KI-25 — The worked examples break the conventions they teach
 
 **Severity:** Low
-**Where:** [test_plugin.py](../tests/test_plugin.py) — `def test_skill_names_no_fixed_install_path():`
+**Likelihood:** Likely
+**Path:** Happy Path
+**Area:** Code
+**Where:** [build_three_tier_web.py](../skills/create-diagram/examples/build_three_tier_web.py) — `# CDN as future state — grey/dashed shape.`
 
-### What happens
+### What Happens
 
-The bare-path check skips a path after `/`, so `./scripts/validate.py` or an unbraced `$CLAUDE_SKILL_DIR/…` passes. The refresh-guard tests only test refusal: `in_checkout` returning False for every path stays green, and their `not installed.exists()` holds even without the guard, since draw.io is absent.
+`build_three_tier_web.py` breaks its own future-state arrow colour and label conventions, and
+the examples contradict other rules SKILL.md states, so an agent copying an example copies the
+exception too. Source: gpt-6.2-sol:high (sol-38), gemini-4-neon-high (neon-c2-16).
 
-### Steps to reproduce
+### Steps To Reproduce
 
-1. Change `in_checkout` to `return False`.
-2. Run `pytest tests/test_list_icons.py`.
-3. It passes. A test of a real checkout should fail.
+1. Read the future-state arrows in `build_three_tier_web.py` against the "Locked conventions"
+   in SKILL.md.
 
-### Example scenario
+### Example Scenario
 
-A guard that refuses every checkout ships with a green suite.
+A new diagram copies the example's arrow and inherits the inconsistency.
 
-### Notes for a fix
+### Notes For A Fix
 
-Match every bundled path and require it to follow `${CLAUDE_SKILL_DIR}/`; add a positive checkout test (a `.git` folder and a worktree `.git` file); monkeypatch `_need_asar` so the refusal tests would write if the guard were gone.
+Fix the examples and regenerate `renders/`; both example tests must stay clean.
 
-**Source:** gemini-4-neon-high — plugins-from-account phase review pass 1, 2026-11-28
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.
+
+---
+
+<a id="ki-26"></a>
+
+## KI-26 — Label text is measured wrongly for some markup
+
+**Severity:** Low
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Code
+**Where:** [validate.py](../skills/create-diagram/scripts/validate.py) — `def normalise_label(`
+
+### What Happens
+
+`normalise_label()` mishandles tags with attributes, `<br />`, other HTML entities and
+tag-only labels, so the width estimate is wrong for them; the same logic is duplicated
+elsewhere. Source: gpt-6.2-sol:high (sol-31), gemini-4-neon-high (neon-c3-11). This was KI-10.
+
+### Steps To Reproduce
+
+1. Label an edge `A<br />B`.
+2. The estimated width counts the tag's text.
+
+### Example Scenario
+
+A two-line label is measured as one long line, and a label check fires on space that is free.
+
+### Notes For A Fix
+
+Parse with `html.parser` once, in one place, and test the four break spellings.
+
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — repo review, roadmap reset 2026-11-29.

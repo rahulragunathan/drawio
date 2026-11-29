@@ -12,8 +12,8 @@ looked at.
     python tools/render_examples.py
 
 Needs the draw.io Desktop CLI. Every example is validated first; a diagram
-with violations is reported and not rendered, because reviewing a picture of
-a broken layout wastes the review.
+with errors is reported and not rendered, because reviewing a picture of a
+broken layout wastes the review. Warnings print, and the diagram renders.
 """
 
 from __future__ import annotations

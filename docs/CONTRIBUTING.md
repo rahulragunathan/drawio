@@ -13,19 +13,26 @@ These are independent, and conflating them wastes time:
 - **Working copy** — a checkout of this repository. Refinement (editing Python, running tests,
   the validator, the preview) happens here; you are running Python against a folder.
 - **Installed plugin** — what Claude invokes (`/drawio:create-diagram`). It comes from this
-  repository's `main` through the marketplace on your claude.ai account, and updates itself
+  repository's `main` through its marketplace, and updates itself
   after a release.
 
 **Editing the working copy does not update the installed plugin.** A release does. To try
 unreleased skill text in one Claude Code session, load the checkout directly:
 `claude --plugin-dir <checkout>`.
 
+## Set up once
+
+Work in a Python environment of your choice, with both dependency files installed:
+`requirements.txt` holds what the skill's scripts need, and `requirements-dev.txt` adds the test
+suite and linters. The commands below assume that environment is active, so `python` is its
+interpreter.
+
 ## The refine loop
 
 From the repository root:
 
 ```bash
-.venv/bin/python -m pytest                         # all checks 
+python -m pytest                         # all checks
 python skills/create-diagram/examples/build_three_tier_web.py   # build the example
 python skills/create-diagram/scripts/validate.py three-tier-web.drawio   # must be 0 violations
 python skills/create-diagram/scripts/preview.py three-tier-web.drawio    # inline visual (matplotlib)
@@ -56,7 +63,7 @@ Three things worth knowing:
 - **Both themes, every time.** The skill authors one colour per thing and
   draw.io inverts them on export, so its choices show up only in a dark render.
   A light-only review misses them.
-- **A diagram with violations is reported and not rendered.** Reviewing a
+- **A diagram with errors is reported and not rendered.** Warnings print, and it renders. Reviewing a
   picture of a layout the validator already rejected wastes the review.
 - **A clean validate is not the bar.** Every genuinely interesting defect found
   in this project was found by looking at a render, not by a check.
