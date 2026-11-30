@@ -18,7 +18,7 @@ it.
 - **The plugin installs and runs in Codex and Antigravity**, from GitHub, as it does in Claude
   Code. README gives each tool's install and update commands.
 - **`tests/smoke-matrix.sh`** runs the skill in Claude Code, Codex or Antigravity: Codex and
-  Antigravity install the pushed branch, and Claude Code loads a read-only snapshot of the checkout,
+  Antigravity install the pushed branch, and Claude Code loads a disposable snapshot of the checkout,
   clean and at that branch's tip. One agent session searches the icons, builds an example and validates it, and
   the script validates the result itself.
   CONTRIBUTING has it run in all three tools before a PR is marked ready.

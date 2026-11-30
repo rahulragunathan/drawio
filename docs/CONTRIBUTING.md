@@ -88,7 +88,7 @@ passes before merging.
 **Run the smoke matrix in all three tools on the PR's final head**, before it is marked ready.
 This repository's pytest suite runs no agent session, so `tests/smoke-matrix.sh` has one agent
 session in each tool search the icons, build an example and validate it. Codex and Antigravity
-install the pushed branch (Antigravity from a clone of it); Claude Code loads a read-only
+install the pushed branch (Antigravity from a clone of it); Claude Code loads a disposable
 snapshot of the checkout, which must be clean and at that branch's tip:
 
 ```bash
