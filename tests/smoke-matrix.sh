@@ -7,7 +7,8 @@
 # as a user would, at BRANCH (default: the checked-out branch, which must be pushed). One agent
 # session then follows create-diagram in a fixture folder at a path with a space and writes each
 # step's exit code to a file; this script checks those files, so the result does not depend on
-# reading the agent's prose.
+# reading the agent's prose. Those files are the agent's own report: the script cannot see that
+# the commands ran, or from which folder, beyond validating the .drawio it built.
 #
 # It runs a model session and changes the tool's plugin list, so it is not part of the test
 # suite: run it before marking a PR ready (docs/CONTRIBUTING.md). The test install is removed at
@@ -36,11 +37,12 @@ TESTED="$(git -C "$CHECKOUT" rev-parse HEAD)" || exit 1
 REMOTE="$(git -C "$CHECKOUT" ls-remote origin "refs/heads/$REF" | cut -f1)"
 [ "$REMOTE" = "$TESTED" ] || { echo "origin's $REF (${REMOTE:-absent}) is not the checkout's HEAD ($TESTED); push first" >&2; exit 1; }
 # The test install uses the real name, so a real install would be removed with it: refuse instead.
+# A plugin list that cannot be read counts as installed: refuse rather than guess.
 case "$TOOL" in
-  codex) ! codex plugin list 2>/dev/null | grep -q "^drawio@" \
-           || { echo "drawio is already installed in Codex; remove it first" >&2; exit 1; } ;;
-  agy) ! agy plugin list 2>/dev/null | grep -q "^- drawio " \
-         || { echo "drawio is already installed in Antigravity; remove it first" >&2; exit 1; } ;;
+  codex) list="$(codex plugin list 2>/dev/null)" && [ -n "$list" ] && ! printf '%s\n' "$list" | grep -q "^drawio@" \
+           || { echo "drawio may already be installed in Codex (or its plugin list is unreadable); remove it first" >&2; exit 1; } ;;
+  agy) list="$(agy plugin list 2>/dev/null)" && [ -n "$list" ] && ! printf '%s\n' "$list" | grep -q "^- drawio " \
+         || { echo "drawio may already be installed in Antigravity (or its plugin list is unreadable); remove it first" >&2; exit 1; } ;;
 esac
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/smoke matrix.XXXXXX")" && [ -d "$WORK" ] || { echo "cannot create a temporary folder" >&2; exit 1; }
 FIX="$WORK/fixture folder"

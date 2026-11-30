@@ -106,13 +106,15 @@ def test_skill_names_files_the_way_every_tool_resolves():
     # would run /scripts/...
     skill = (SKILL_ROOT / "SKILL.md").read_text()
     assert "CLAUDE_SKILL_DIR" not in skill
-    assert "`${SKILL_DIR}` is the folder holding this SKILL.md." in skill
-    # A command is a code span that starts with a program name; a table cell naming
-    # a file starts with its quoted path instead.
-    spans = re.findall(r"`([^`\n]+)`", skill) + re.findall(
-        r"(?ms)^```bash\n(.*?)^```", skill
+    assert "`${SKILL_DIR}` is the folder holding this SKILL.md" in skill
+    # Outside table rows, which name files, a code span or bash block with a space in
+    # it is a command (a program and its arguments), and its ${SKILL_DIR} must carry
+    # the guard.
+    body = "\n".join(line for line in skill.splitlines() if not line.startswith("|"))
+    spans = re.findall(r"`([^`\n]+)`", body) + re.findall(
+        r"(?ms)^```bash\n(.*?)^```", body
     )
     unguarded = [
-        c for c in spans if re.match(r"\s*[a-z][\w.-]* ", c) and '"${SKILL_DIR}/' in c
+        c for c in spans if " " in c.strip() and re.search(r"\$\{SKILL_DIR\}/", c)
     ]
     assert not unguarded, unguarded
