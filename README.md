@@ -86,7 +86,7 @@ drawio/
     ├── test_plugin.py                ← Manifests, layout, skill-folder paths
     ├── test_icons.py · test_list_icons.py · test_preview.py
     ├── test_render_png.py · test_render_examples.py
-    ├── smoke-matrix.sh               ← Runs the installed skill in each tool (not in pytest)
+    ├── smoke-matrix.sh               ← Runs the skill in each tool before a PR (not in pytest)
     └── fixtures/
         └── builders.py               ← Minimal fixture generators
 ```

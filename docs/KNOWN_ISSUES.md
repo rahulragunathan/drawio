@@ -199,6 +199,49 @@ Check each output exists and is newer than its input; fail a generator that writ
 
 ---
 
+<a id="ki-28"></a>
+
+## KI-28 — Edge cases in the smoke matrix and in naming the skill's folder
+
+**Severity:** High
+**Likelihood:** Rare
+**Path:** External Interference
+**Area:** Tests
+**Where:** [smoke-matrix.sh](../tests/smoke-matrix.sh) — `session_rc=0`
+
+### What Happens
+
+A grouped entry for `tests/smoke-matrix.sh` and the `${SKILL_DIR}` commands.
+
+- The session runs the branch's skill with the maintainer's own access; nothing but the prompt
+  keeps it in the fixture. Source: gpt-6.2-sol:high, gemini-4-neon-high.
+- The exit codes are the session's own report, and the result is checked for geometry, not for
+  being the requested example. Two runs at once share one install; a session that stalls holds
+  the run; the Codex branch can move between the check and the install. Source:
+  gpt-6.2-sol:high.
+- An inherited `SKILL_DIR` passes the `:?` guard, so an unreplaced command runs another copy's
+  script; the copy step overwrites an existing `my-diagram.py`, which predates this phase.
+  Source: gpt-6.2-sol:high.
+
+### Steps To Reproduce
+
+1. Export `SKILL_DIR` pointing at another folder with a `scripts/list_icons.py`.
+2. Run the documented icon search without replacing the placeholder. The other script runs.
+
+### Example Scenario
+
+Each member needs a second condition first: a hostile branch, two runs at once, a stale export
+in the shell.
+
+### Notes For A Fix
+
+Run the session in a disposable tool profile with no maintainer credentials, give it a deadline,
+and record the commands from the harness rather than the session.
+
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — phase review, pre-setup 2026-11-30.
+
+---
+
 <a id="ki-27"></a>
 
 ## KI-27 — --refresh cannot read draw.io 32.7's packed stencils
@@ -369,6 +412,8 @@ A grouped entry: tests that pass with their behaviour removed, and gaps.
 - Integration tests miss their artifact and have side effects on the machine; plugin and
   refresh tests miss regressions. Source: gpt-6.2-sol:high (sol-39, sol-40),
   gemini-4-neon-high (neon-c3-18). This was KI-13.
+- The guard test treats a span as a command by its whitespace, and no test checks that a workflow
+  command's path resolves inside the skill. Source: gpt-6.2-sol:high (sol-21, sol-22).
 
 ### Steps To Reproduce
 

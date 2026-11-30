@@ -112,9 +112,11 @@ def test_skill_names_files_the_way_every_tool_resolves():
     # the guard.
     body = "\n".join(line for line in skill.splitlines() if not line.startswith("|"))
     spans = re.findall(r"`([^`\n]+)`", body) + re.findall(
-        r"(?ms)^```bash\n(.*?)^```", body
+        r"(?ms)^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", body
     )
+    # Any spelling but the guarded one: ${SKILL_DIR}, $SKILL_DIR, "${SKILL_DIR}"/...
+    unguarded_use = re.compile(r"\$SKILL_DIR\b|\$\{SKILL_DIR(?!:\?[^}]+\})")
     unguarded = [
-        c for c in spans if " " in c.strip() and re.search(r"\$\{SKILL_DIR\}/", c)
+        c for c in spans if re.search(r"\s", c.strip()) and unguarded_use.search(c)
     ]
     assert not unguarded, unguarded
