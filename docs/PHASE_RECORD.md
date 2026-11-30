@@ -18,6 +18,8 @@ appended. When no phase is in flight the body is the single line `No phase in fl
 | `MERGE_METHOD` | `squash` |
 | Branched from | `origin/main` at `8777f45` |
 | Started | 2026-11-29 |
+| `PR` | 21 |
+| Release | 2.1.0 |
 
 Companion repository in this phase, with its own record: `rahulragunathan/dev-skills`, on
 `feature/pre-setup`. This one merges after it.

@@ -224,11 +224,14 @@ A grouped entry for `tests/smoke-matrix.sh`.
   reads only 16 bytes, follows a linked `smoke/` folder, and counts no hidden `.drawio`; a signal
   during the final cleanup can cut it short; the prompt no longer names the installed validator.
   Source: gpt-6.2-sol:high, gemini-4-neon-high (pass 2).
+- CONTRIBUTING says the Codex and Antigravity runs refuse an existing install; the check detects
+  only the forms it matches. Source: gpt-6.2-sol:high (pass 3).
 
 ### Steps To Reproduce
 
-1. Have the session write `0` to each `.rc` file without running any command.
-2. The matrix reports every step ok.
+1. Have the session write `0` to each `.rc` file without running any command, and put an
+   unrelated, validator-clean `.drawio` in `smoke/`.
+2. The matrix reports every check ok.
 
 ### Example Scenario
 
@@ -328,13 +331,15 @@ to what the code does. Either needs a test against a real render.
 **Likelihood:** Rare
 **Path:** Unusual Input
 **Area:** Docs
-**Where:** [SKILL.md](../skills/create-diagram/SKILL.md) — `**Copy the template**`
+**Where:** [SKILL.md](../skills/create-diagram/SKILL.md) — `is the folder holding this SKILL.md`; also `**Copy the template**`
 
 ### What Happens
 
 An unreplaced `${SKILL_DIR:?…}` passes its guard when the shell already exports `SKILL_DIR`, so
 the command runs another copy's script. The copy step overwrites an existing `my-diagram.py`,
 and follows it if it is a link; that predates this phase.
+The quoting rule's "write any `'` inside it as `'\''`" also reads as applying inside double quotes,
+where it breaks the path. Source: gemini-4-neon-high (pass 3).
 
 ### Steps To Reproduce
 
@@ -348,8 +353,9 @@ gets a different version's results.
 
 ### Notes For A Fix
 
-Name the guard's variable so no shell exports it by chance, and copy the template with `cp -n`
-to a name that does not exist yet.
+Name the guard's variable so no shell exports it by chance, and create the generator only where
+nothing, not even a link, exists at that name, refusing otherwise; `cp -n` is not enough, as it
+follows a dangling link and skips silently on macOS.
 
 **Source:** gpt-6.2-sol:high — phase review, pre-setup 2026-11-30.
 
