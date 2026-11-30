@@ -60,7 +60,7 @@ command's exit code, and nothing else, to the file named.
 Then stop. Do not change any other file."
 cd "$FIX" || exit 1
 case "$TOOL" in
-  claude) claude -p --plugin-dir "$CHECKOUT" --permission-mode acceptEdits -- "$PROMPT" > "$WORK/session.txt" 2>&1 ;;
+  claude) claude -p --plugin-dir "$CHECKOUT" --permission-mode acceptEdits --allowedTools Bash Read Write Skill -- "$PROMPT" > "$WORK/session.txt" 2>&1 ;;
   codex) codex exec --sandbox workspace-write --skip-git-repo-check -o "$WORK/session.txt" "$PROMPT" > "$WORK/session.log" 2>&1 < /dev/null ;;
   agy) agy -p "$PROMPT" --print-timeout 15m > "$WORK/session.txt" 2> "$WORK/session.log" < /dev/null ;;
 esac
