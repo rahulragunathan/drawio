@@ -229,6 +229,9 @@ A grouped entry for `tests/smoke-matrix.sh`.
 - The Claude Code snapshot comes from `git archive`, so tracked symlinks and export attributes
   carry into it, and the session's Bash can still write outside it. Source: gpt-6.2-sol:high,
   gemini-4-neon-high (post-gate review).
+- In Claude Code, the copy step is sometimes blocked: the permission check reads `cp` from the
+  snapshot as an edit to it and asks for an approval a `-p` session cannot give. At `4572a7c` one
+  run failed this way and the next passed. Source: smoke matrix, pre-setup.
 
 ### Steps To Reproduce
 
