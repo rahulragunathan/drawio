@@ -18,7 +18,6 @@ appended. When no phase is in flight the body is the single line `No phase in fl
 | `MERGE_METHOD` | `squash` |
 | Branched from | `origin/main` at `8777f45` |
 | Started | 2026-11-29 |
-| Plan | `~/.claude/plans/2026-11-29-pre-setup-plan.md` |
 
-Companion repositories in this phase, each with its own record: `rahulragunathan/dev-skills` and
-`rahulragunathan/dev-setup`, both on `feature/pre-setup`. This one merges after dev-skills.
+Companion repository in this phase, with its own record: `rahulragunathan/dev-skills`, on
+`feature/pre-setup`. This one merges after it.

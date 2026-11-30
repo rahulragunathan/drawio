@@ -107,5 +107,12 @@ def test_skill_names_files_the_way_every_tool_resolves():
     skill = (SKILL_ROOT / "SKILL.md").read_text()
     assert "CLAUDE_SKILL_DIR" not in skill
     assert "`${SKILL_DIR}` is the folder holding this SKILL.md." in skill
-    unguarded = re.findall(r"python3? \"\$\{SKILL_DIR\}/[\w./-]+", skill)
+    # A command is a code span that starts with a program name; a table cell naming
+    # a file starts with its quoted path instead.
+    spans = re.findall(r"`([^`\n]+)`", skill) + re.findall(
+        r"(?ms)^```bash\n(.*?)^```", skill
+    )
+    unguarded = [
+        c for c in spans if re.match(r"\s*[a-z][\w.-]* ", c) and '"${SKILL_DIR}/' in c
+    ]
     assert not unguarded, unguarded

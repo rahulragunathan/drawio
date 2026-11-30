@@ -16,8 +16,9 @@ This skill encodes those decisions explicitly. You write the coordinates; the va
 
 ## What's in the skill
 
-**`${SKILL_DIR}` is the folder holding this SKILL.md.** In every command below, replace it with
-that folder's absolute path before running it; it is not an environment variable any tool sets.
+**`${SKILL_DIR}` is the folder holding this SKILL.md.** In every command below, replace the whole
+expression, `${SKILL_DIR}` or `${SKILL_DIR:?…}` with its braces, by that folder's absolute path
+before running it; it is not an environment variable any tool sets.
 Every bundled file is named from it. Quote it: the path can contain spaces. Files you write,
 such as your generator and its `.drawio`, stay in your own working folder. Claude Code and Codex
 name this skill `drawio:create-diagram`; Antigravity loads it as `create-diagram`.

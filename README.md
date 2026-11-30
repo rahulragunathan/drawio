@@ -31,7 +31,8 @@ claude plugin install drawio@drawio
 ```
 
 **Codex** installs the same plugin from GitHub, and loads the skill as `drawio:create-diagram`.
-To update after a release: `codex plugin marketplace upgrade`.
+To update after a release: `codex plugin marketplace upgrade drawio`, then run the
+`codex plugin add` command again.
 
 ```bash
 codex plugin marketplace add rahulragunathan/drawio
