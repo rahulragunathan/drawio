@@ -199,6 +199,63 @@ Check each output exists and is newer than its input; fail a generator that writ
 
 ---
 
+<a id="ki-28"></a>
+
+## KI-28 — Edge cases in the smoke matrix
+
+**Severity:** High
+**Likelihood:** Rare
+**Path:** External Interference
+**Area:** Tests
+**Where:** [smoke-matrix.sh](../tests/smoke-matrix.sh) — `session_rc=0`
+
+### What Happens
+
+A grouped entry for `tests/smoke-matrix.sh`.
+
+- The session runs the branch's skill with the maintainer's own access; nothing but the prompt
+  keeps it in the fixture. Source: gpt-6.2-sol:high, gemini-4-neon-high.
+- The exit codes are the session's own report, and the result is checked for geometry, not for
+  being the requested example. Two runs at once share one install; a session that stalls holds
+  the run; the Codex branch can move between the check and the install. Source:
+  gpt-6.2-sol:high.
+- The branch check accepts a ref that ends in `refs/heads/<branch>`; the Codex list match misses an
+  install from another marketplace; the result reader
+  reads only 16 bytes, follows a linked `smoke/` folder, and counts no hidden `.drawio`; a signal
+  during the final cleanup can cut it short; the prompt no longer names the installed validator.
+  Source: gpt-6.2-sol:high, gemini-4-neon-high (pass 2).
+- CONTRIBUTING says the Codex and Antigravity runs refuse an existing install; the check detects
+  only the forms it matches. Source: gpt-6.2-sol:high (pass 3).
+- The Claude Code snapshot comes from `git archive`, so tracked symlinks and export attributes
+  carry into it, and the session's Bash can still write outside it. Source: gpt-6.2-sol:high,
+  gemini-4-neon-high (post-gate review).
+- In Claude Code, the copy step is sometimes blocked: the permission check reads `cp` from the
+  snapshot as an edit to it and asks for an approval a `-p` session cannot give. At `4572a7c` one
+  run failed this way and the next passed. Source: smoke matrix, pre-setup.
+- The Claude Code snapshot is writable, so a session can change a helper and pass with the
+  edited copy; a failed cleanup of the work folder is not reported. Source: gpt-6.2-sol:high,
+  gemini-4-neon-high (review of the snapshot change).
+
+### Steps To Reproduce
+
+1. Have the session write `0` to each `.rc` file without running any command, and put an
+   unrelated, validator-clean `.drawio` in `smoke/`.
+2. The matrix reports every check ok.
+
+### Example Scenario
+
+A branch whose skill misbehaves only in ways the session can hide passes the smoke gate; a
+hostile branch can read the maintainer's files.
+
+### Notes For A Fix
+
+Run the session in a disposable tool profile with no maintainer credentials, give it a deadline,
+and record the commands from the harness rather than the session.
+
+**Source:** gpt-6.2-sol:high, gemini-4-neon-high — phase review, pre-setup 2026-11-30.
+
+---
+
 <a id="ki-27"></a>
 
 ## KI-27 — --refresh cannot read draw.io 32.7's packed stencils
@@ -272,6 +329,44 @@ Compute the arc-length midpoint and apply the stored offset, or narrow the claim
 to what the code does. Either needs a test against a real render.
 
 **Source:** gpt-6.2-sol:high (sol-5, sol-10), gemini-4-neon-high (neon-c3-10, neon-c3-12) — repo review, roadmap reset 2026-11-29.
+
+---
+
+<a id="ki-29"></a>
+
+## KI-29 — An inherited SKILL_DIR or an existing generator changes what a step does
+
+**Severity:** Medium
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Docs
+**Where:** [SKILL.md](../skills/create-diagram/SKILL.md) — `is the folder holding this SKILL.md`; also `**Copy the template**`
+
+### What Happens
+
+An unreplaced `${SKILL_DIR:?…}` passes its guard when the shell already exports `SKILL_DIR`, so
+the command runs another copy's script. The copy step overwrites an existing `my-diagram.py`,
+and follows it if it is a link; that predates this phase.
+The quoting rule's "write any `'` inside it as `'\''`" also reads as applying inside double quotes,
+where it breaks the path. Source: gemini-4-neon-high (pass 3).
+
+### Steps To Reproduce
+
+1. Export `SKILL_DIR` pointing at another folder with a `scripts/list_icons.py`.
+2. Run the documented icon search without replacing the placeholder. The other script runs.
+
+### Example Scenario
+
+A shell left from another session still exports `SKILL_DIR`; the agent skips the replacement and
+gets a different version's results.
+
+### Notes For A Fix
+
+Name the guard's variable so no shell exports it by chance, and create the generator only where
+nothing, not even a link, exists at that name, refusing otherwise; `cp -n` is not enough, as it
+follows a dangling link and skips silently on macOS.
+
+**Source:** gpt-6.2-sol:high — phase review, pre-setup 2026-11-30.
 
 ---
 
@@ -369,6 +464,11 @@ A grouped entry: tests that pass with their behaviour removed, and gaps.
 - Integration tests miss their artifact and have side effects on the machine; plugin and
   refresh tests miss regressions. Source: gpt-6.2-sol:high (sol-39, sol-40),
   gemini-4-neon-high (neon-c3-18). This was KI-13.
+- The guard test treats a span as a command by its whitespace, and no test checks that a workflow
+  command's path resolves inside the skill. Source: gpt-6.2-sol:high (sol-21, sol-22).
+- The guard test's fence matcher can lose track of a longer fence, misses `~~~` fences and single
+  quotes, and takes `${SKILL_DIRECTORY}` for the variable. Source: gpt-6.2-sol:high,
+  gemini-4-neon-high (pass 2).
 
 ### Steps To Reproduce
 

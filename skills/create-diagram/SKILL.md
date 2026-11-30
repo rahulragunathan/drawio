@@ -16,31 +16,35 @@ This skill encodes those decisions explicitly. You write the coordinates; the va
 
 ## What's in the skill
 
-Every bundled file is named from the skill's own folder, `"${CLAUDE_SKILL_DIR}"`, which Claude Code fills in
-when the skill loads. Quote it: the path can contain spaces. Files you write, such as your
-generator and its `.drawio`, stay in your own working folder.
+**`${SKILL_DIR}` is the folder holding this SKILL.md.** In every command below, replace the whole
+expression, `${SKILL_DIR}` or `${SKILL_DIR:?…}` with its braces, by that folder's absolute path
+before running it; it is not an environment variable any tool sets. Put a substituted value that holds `$`, a backtick, `"`, `\` or `!` in single quotes
+instead of the double quotes shown, and write any `'` inside it as `'\''`.
+Every bundled file is named from it. Quote it: the path can contain spaces. Files you write,
+such as your generator and its `.drawio`, stay in your own working folder. Claude Code and Codex
+name this skill `drawio:create-diagram`; Antigravity loads it as `create-diagram`.
 
 | Path | Purpose |
 | --- | --- |
-| `"${CLAUDE_SKILL_DIR}/scripts/validate.py"` | Geometric validator. Nine checks: CROSSING, OVERLAP, TEXT_OVERLAP, LABEL_OVERLAP, LABEL_BOX_OVERLAP, SHORT_LABELLED_EDGE, DIAGONAL, DANGLING, UNKNOWN_ICON. Run on any `.drawio` file. |
-| `"${CLAUDE_SKILL_DIR}/scripts/render_png.py"` | Renders `.drawio` → `.png` via the draw.io Desktop CLI (`foo.drawio` → `foo.png`; `-o path.png` to send it elsewhere; `--theme dark\|light\|auto`). Needs `drawio` on PATH (macOS auto-detects the app bundle). Pixel-accurate. |
-| `"${CLAUDE_SKILL_DIR}/scripts/preview.py"` | Offline preview renderer. Reuses `validate.py`'s geometry, so it shows exactly what the validator sees. Approximate text wrapping — trust it for layout, not final fidelity. **Needs `matplotlib`**, which the rest of the skill does not — in a project venv without it, reach for `render_png.py` instead (the draw.io CLI is a system binary, not a venv dependency). |
-| `"${CLAUDE_SKILL_DIR}/scripts/list_icons.py"` | Browse the icon catalog (`--search redis`). Its `--verify` and `--refresh` modes are maintainer actions on a checkout of the drawio repository, and `--refresh` refuses to write into an installed copy. |
-| `"${CLAUDE_SKILL_DIR}/references/icons.md"` | The icon catalog: 128 curated vendor icons with brand colours. Read it to pick an icon. |
-| `"${CLAUDE_SKILL_DIR}/assets/icon_names.txt.gz"` | Every icon name draw.io ships (~11,500), used by `UNKNOWN_ICON` to tell a typo from a real name. Generated; do not hand-edit. |
-| `"${CLAUDE_SKILL_DIR}/assets/build_template.py"` | Minimal starter generator. Copy, rename, customise. Vendors the helpers (`container`, `box`, `edge`, `sub`, `desc`, `icon_box`, `icon_node`, `svg_icon`) inline. |
-| `"${CLAUDE_SKILL_DIR}/examples/build_three_tier_web.py"` | Comprehensive worked example: three-tier web app, 11 solid boxes, 11 edges, every locked convention exercised. Validates clean. |
-| `"${CLAUDE_SKILL_DIR}/examples/build_aws_vpc_pipeline.py"` | Worked example **with vendor icons**: an AWS pipeline, a VPC nested inside a cloud zone, and one embedded SVG for a logo draw.io does not ship. Validates clean. |
+| `"${SKILL_DIR}/scripts/validate.py"` | Geometric validator. Nine checks: CROSSING, OVERLAP, TEXT_OVERLAP, LABEL_OVERLAP, LABEL_BOX_OVERLAP, SHORT_LABELLED_EDGE, DIAGONAL, DANGLING, UNKNOWN_ICON. Run on any `.drawio` file. |
+| `"${SKILL_DIR}/scripts/render_png.py"` | Renders `.drawio` → `.png` via the draw.io Desktop CLI (`foo.drawio` → `foo.png`; `-o path.png` to send it elsewhere; `--theme dark\|light\|auto`). Needs `drawio` on PATH (macOS auto-detects the app bundle). Pixel-accurate. |
+| `"${SKILL_DIR}/scripts/preview.py"` | Offline preview renderer. Reuses `validate.py`'s geometry, so it shows exactly what the validator sees. Approximate text wrapping — trust it for layout, not final fidelity. **Needs `matplotlib`**, which the rest of the skill does not — in a project venv without it, reach for `render_png.py` instead (the draw.io CLI is a system binary, not a venv dependency). |
+| `"${SKILL_DIR}/scripts/list_icons.py"` | Browse the icon catalog (`--search redis`). Its `--verify` and `--refresh` modes are maintainer actions on a checkout of the drawio repository, and `--refresh` refuses to write into an installed copy. |
+| `"${SKILL_DIR}/references/icons.md"` | The icon catalog: 128 curated vendor icons with brand colours. Read it to pick an icon. |
+| `"${SKILL_DIR}/assets/icon_names.txt.gz"` | Every icon name draw.io ships (~11,500), used by `UNKNOWN_ICON` to tell a typo from a real name. Generated; do not hand-edit. |
+| `"${SKILL_DIR}/assets/build_template.py"` | Minimal starter generator. Copy, rename, customise. Vendors the helpers (`container`, `box`, `edge`, `sub`, `desc`, `icon_box`, `icon_node`, `svg_icon`) inline. |
+| `"${SKILL_DIR}/examples/build_three_tier_web.py"` | Comprehensive worked example: three-tier web app, 11 solid boxes, 11 edges, every locked convention exercised. Validates clean. |
+| `"${SKILL_DIR}/examples/build_aws_vpc_pipeline.py"` | Worked example **with vendor icons**: an AWS pipeline, a VPC nested inside a cloud zone, and one embedded SVG for a logo draw.io does not ship. Validates clean. |
 
 ## Workflow
 
-1. **Copy the template** into your working folder: `cp "${CLAUDE_SKILL_DIR}/assets/build_template.py" my-diagram.py`. Edit constants, containers, boxes, then edges.
+1. **Copy the template** into your working folder: `cp "${SKILL_DIR:?set SKILL_DIR to the folder holding this SKILL.md}/assets/build_template.py" my-diagram.py`. Edit constants, containers, boxes, then edges.
    <!-- name-check: ignore my-diagram.py -->
-2. **Build.** `python3 my-diagram.py`. For a vendor logo, find its key first: `python3 "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search lambda`. The script writes a `.drawio` file (default: cwd).
-3. **Validate.** `python3 "${CLAUDE_SKILL_DIR}/scripts/validate.py" my-diagram.drawio`. Fix violations (see the failure-mode table below).
+2. **Build.** `python3 my-diagram.py`. For a vendor logo, find its key first: `python3 "${SKILL_DIR:?set SKILL_DIR to the folder holding this SKILL.md}/scripts/list_icons.py" --search lambda`. The script writes a `.drawio` file (default: cwd).
+3. **Validate.** `python3 "${SKILL_DIR:?set SKILL_DIR to the folder holding this SKILL.md}/scripts/validate.py" my-diagram.drawio`. Fix violations (see the failure-mode table below).
 4. **Open.** Drop the file at <https://app.diagrams.net> (no auth) or open it in draw.io Desktop. **The generator is the source; Desktop edits are not read back.** Rerunning the generator rewrites the whole file and loses anything changed in Desktop, so make lasting changes in the generator. Edit in Desktop only as a last step after the final run.
-5. **(Optional) Preview inline.** `python3 "${CLAUDE_SKILL_DIR}/scripts/preview.py" my-diagram.drawio` renders an approximate PNG with only matplotlib (which is *not* a dependency of the rest of the skill — in a project venv you'll often find `render_png.py` is the available path) — handy when the draw.io CLI isn't available (sandboxes, VMs). It draws the exact geometry the validator checks, so it's reliable for judging routing, lane spacing, and label placement. **It does not wrap box text the way draw.io does** — long box descriptions will overflow in the preview but wrap correctly in real draw.io, so don't trim box text based on a preview overflow alone.
-6. **Render the PNG and look at it.** `python3 "${CLAUDE_SKILL_DIR}/scripts/render_png.py" my-diagram.drawio` writes `my-diagram.png` (pixel-accurate; needs the draw.io Desktop CLI on PATH). Add `-o docs/architecture.png` when the rendered PNG is committed somewhere other than beside its source — it creates missing parent directories, and takes exactly one input. Treat this as part of the loop, not an optional extra — a clean validate says nothing about whether labels have *room*, whether column gaps are cramped, or whether either theme is legible. Looking at the render is what catches those.
+5. **(Optional) Preview inline.** `python3 "${SKILL_DIR:?set SKILL_DIR to the folder holding this SKILL.md}/scripts/preview.py" my-diagram.drawio` renders an approximate PNG with only matplotlib (which is *not* a dependency of the rest of the skill — in a project venv you'll often find `render_png.py` is the available path) — handy when the draw.io CLI isn't available (sandboxes, VMs). It draws the exact geometry the validator checks, so it's reliable for judging routing, lane spacing, and label placement. **It does not wrap box text the way draw.io does** — long box descriptions will overflow in the preview but wrap correctly in real draw.io, so don't trim box text based on a preview overflow alone.
+6. **Render the PNG and look at it.** `python3 "${SKILL_DIR:?set SKILL_DIR to the folder holding this SKILL.md}/scripts/render_png.py" my-diagram.drawio` writes `my-diagram.png` (pixel-accurate; needs the draw.io Desktop CLI on PATH). Add `-o docs/architecture.png` when the rendered PNG is committed somewhere other than beside its source — it creates missing parent directories, and takes exactly one input. Treat this as part of the loop, not an optional extra — a clean validate says nothing about whether labels have *room*, whether column gaps are cramped, or whether either theme is legible. Looking at the render is what catches those.
 
 ## Locked conventions
 
@@ -143,7 +147,7 @@ The helpers take `family:name` — `aws:lambda`, `azure:compute/Function_Apps.sv
 `gcp:bigquery`, `k8s:pod`, `cisco:l3_switch`. Six families are known: `aws`,
 `azure`, `gcp`, `k8s`, `cisco`, `net`.
 
-`python3 "${CLAUDE_SKILL_DIR}/scripts/list_icons.py" --search redis` finds an entry and prints its
+`python3 "${SKILL_DIR:?set SKILL_DIR to the folder holding this SKILL.md}/scripts/list_icons.py" --search redis` finds an entry and prints its
 row key, then **the argument to paste** (`azure-redis   azure:databases/Cache_Redis.svg`). The
 argument is the family and the catalog's name column joined by a colon; the key is
 not an argument, and passing it raises `KeyError`.
@@ -196,13 +200,13 @@ Checks are split into two severities. **Errors** fail the build (non-zero exit);
 | `SHORT_LABELLED_EDGE` | warning | A labelled edge's total rendered length is shorter than its own label's estimated text width (same per-character estimator, scaled to the label's fontSize, padding excluded). | Two boxes placed a 40 px gap apart with a 13-character label between them. The label overhangs *both* boxes — but by less than the 8 px `LABEL_BOX_OVERLAP` threshold on each side, and both are the edge's own endpoints, so nothing else sees it. Renders as a stub arrow with a floating caption. Fix by widening the gap or stacking the label into narrower `<div>` lines. |
 | `DIAGONAL` | warning | An **interior** (waypoint-to-waypoint) segment is neither horizontal nor vertical. Anchor stubs are auto-squared into the L-bend draw.io renders, so this fires only when two explicit waypoints are offset on both axes — a route draw.io would square too, making it non-deterministic. | Two waypoints placed without an aligning corner between them. Add the intermediate waypoint. |
 | `DANGLING` | error | An edge's `source` or `target` id doesn't resolve to any shape. | A typo in an id, or a box deleted/renamed without updating the edge. The edge would render detached in draw.io. |
-| `UNKNOWN_ICON` | warning | A cell's stencil, `resIcon`/`prIcon` or image name is not one draw.io ships, or it is a remote URL that only renders where the host is reachable. Suggests the closest real name. | A mistyped stencil name — which draw.io renders as an empty shape and reports no error for, so nothing else catches it. The name check is skipped when `${CLAUDE_SKILL_DIR}/assets/icon_names.txt.gz` is missing; a remote URL still warns. |
+| `UNKNOWN_ICON` | warning | A cell's stencil, `resIcon`/`prIcon` or image name is not one draw.io ships, or it is a remote URL that only renders where the host is reachable. Suggests the closest real name. | A mistyped stencil name — which draw.io renders as an empty shape and reports no error for, so nothing else catches it. The name check is skipped when `${SKILL_DIR}/assets/icon_names.txt.gz` is missing; a remote URL still warns. |
 
 When violations fire, the message includes the involved edge labels and the offending segment coordinates (and, for overlaps, the overlap size in px) — usually enough to identify the fix without opening the diagram.
 
 **Stub-squaring.** The validator reconstructs each edge's rendered route, squaring the source and target *stubs* (anchor → first/last point) the same way draw.io's `orthogonalEdgeStyle` does. A short diagonal between a box anchor and its neighbouring waypoint is therefore not flagged — draw.io draws it as a clean L-bend, and so does the validator. This is why you don't need to hand-align every connection stub; only genuinely ambiguous interior diagonals warn.
 
-The geometric thresholds (interior buffer, orthogonal tolerance, minimum overlap length, title-band height, label-width estimation) are defined as documented module constants at the top of `${CLAUDE_SKILL_DIR}/scripts/validate.py`. Tighten them for denser diagrams or loosen them if intentional parallel edges trip the checks — it's a one-line change in one place.
+The geometric thresholds (interior buffer, orthogonal tolerance, minimum overlap length, title-band height, label-width estimation) are defined as documented module constants at the top of `${SKILL_DIR}/scripts/validate.py`. Tighten them for denser diagrams or loosen them if intentional parallel edges trip the checks — it's a one-line change in one place.
 
 ## Suggested colour palette
 
@@ -266,7 +270,7 @@ The validator is a 2D geometric check with a few known blind spots. None of thes
 
 ## Why no Python library?
 
-This skill keeps the helpers (`container`, `box`, `edge`, `sub`, `desc`) vendored inline in `${CLAUDE_SKILL_DIR}/assets/build_template.py` and the examples, rather than abstracting them into a `pip install`-able library. Reasons:
+This skill keeps the helpers (`container`, `box`, `edge`, `sub`, `desc`) vendored inline in `${SKILL_DIR}/assets/build_template.py` and the examples, rather than abstracting them into a `pip install`-able library. Reasons:
 
 - The skill installs as a plugin with no setup step; a `pip` dependency would add one on every machine.
 - The helpers are ~80 lines total. The cognitive cost of copying them is lower than the cost of managing a pinned dependency that changes underneath downstream diagrams.

@@ -81,9 +81,26 @@ machine only when that version changes, so a release that forgets the bump reach
 semver: patch for tuning, fixes and docs; minor for new checks or helpers; major for a break in
 the conventions, helper signatures, the CLI, or the skill's name.
 
-A release is a merge to `main`. The claude.ai marketplace syncs from it, and each signed-in
+A release is a merge to `main`. In Claude Code, the claude.ai marketplace syncs from it, and each signed-in
 session picks the new version up. Check `claude plugin validate .claude-plugin/plugin.json`
 passes before merging.
+
+**Run the smoke matrix in all three tools on the PR's final head**, before it is marked ready.
+This repository's pytest suite runs no agent session, so `tests/smoke-matrix.sh` has one agent
+session in each tool search the icons, build an example and validate it. Codex and Antigravity
+install the pushed branch (Antigravity from a clone of it); Claude Code loads a disposable
+snapshot of the checkout, which must be clean and at that branch's tip:
+
+```bash
+bash tests/smoke-matrix.sh claude
+bash tests/smoke-matrix.sh codex
+bash tests/smoke-matrix.sh agy
+```
+
+Each run starts a model session. The Codex and Antigravity runs refuse while the plugin is
+already installed in that tool, and remove their test install at the end; the Claude Code run
+installs nothing. Codex and Antigravity pick a release up as
+README says. A failure blocks the PR like a failing test.
 
 ## Environment notes (esp. in a Cowork / VM sandbox)
 

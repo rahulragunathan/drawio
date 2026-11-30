@@ -29,9 +29,11 @@ restated here.
 - **The version lives in `.claude-plugin/plugin.json`, and only there.** An installed plugin
   updates only when it changes, so every release bumps it; the top CHANGELOG entry mirrors
   it, and `tests/test_plugin.py` checks both.
-- **SKILL.md names bundled files as `"${CLAUDE_SKILL_DIR}/…"`.** A bare `scripts/…` resolves
-  against the user's working folder, not the installed plugin. `tests/test_plugin.py` checks
-  it.
+- **SKILL.md names bundled files as `"${SKILL_DIR}/…"`**, which the agent replaces with the
+  skill's folder, in Claude Code, Codex and Antigravity alike; a command guards it as
+  `${SKILL_DIR:?…}`. A bare `scripts/…` resolves against the user's working folder, not the
+  installed plugin, and `${CLAUDE_SKILL_DIR}` is filled in by Claude Code alone.
+  `tests/test_plugin.py` checks all three.
 - **A clean validate is not the bar.** Every genuinely interesting defect found
   in this project — a blank icon plate, an arrow struck through a caption,
   unreadable dark labels — was found by looking at a render. Regenerate

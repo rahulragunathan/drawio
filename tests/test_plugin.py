@@ -51,7 +51,7 @@ def test_skill_layout():
     # names is missing from the skill folder.
     text = (SKILL_ROOT / "SKILL.md").read_text()
     assert frontmatter(text)["name"].strip() == "create-diagram"
-    named = set(re.findall(r"\$\{CLAUDE_SKILL_DIR\}/([\w./-]+)", text))
+    named = set(re.findall(r"\$\{SKILL_DIR(?::\?[^}]*)?\}/([\w./-]+)", text))
     for expected in (
         "scripts/validate.py",
         "assets/build_template.py",
@@ -97,6 +97,26 @@ def test_skill_names_no_fixed_install_path():
     bare = re.findall(
         r"(?<![}/\w])(?:scripts|assets|references|examples)/[\w.-]+\.\w+", skill
     )
-    assert not bare, (
-        f"SKILL.md names bundled files without ${{CLAUDE_SKILL_DIR}}: {bare}"
+    assert not bare, f"SKILL.md names bundled files without ${{SKILL_DIR}}: {bare}"
+
+
+def test_skill_names_files_the_way_every_tool_resolves():
+    # Fails if SKILL.md uses ${CLAUDE_SKILL_DIR}, which only Claude Code fills in,
+    # or runs a bundled script without the :? guard, so an unreplaced ${SKILL_DIR}
+    # would run /scripts/...
+    skill = (SKILL_ROOT / "SKILL.md").read_text()
+    assert "CLAUDE_SKILL_DIR" not in skill
+    assert "`${SKILL_DIR}` is the folder holding this SKILL.md" in skill
+    # Outside table rows, which name files, a code span or bash block with a space in
+    # it is a command (a program and its arguments), and its ${SKILL_DIR} must carry
+    # the guard.
+    body = "\n".join(line for line in skill.splitlines() if not line.startswith("|"))
+    spans = re.findall(r"`([^`\n]+)`", body) + re.findall(
+        r"(?ms)^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", body
     )
+    # Any spelling but the guarded one: ${SKILL_DIR}, $SKILL_DIR, "${SKILL_DIR}"/...
+    unguarded_use = re.compile(r"\$SKILL_DIR\b|\$\{SKILL_DIR(?!:\?[^}]+\})")
+    unguarded = [
+        c for c in spans if re.search(r"\s", c.strip()) and unguarded_use.search(c)
+    ]
+    assert not unguarded, unguarded

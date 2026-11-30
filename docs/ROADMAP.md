@@ -23,7 +23,7 @@ prepared, or `[Unreleased]` where none is. An
 item dropped rather than built moves to "Decisions taken and not taken". IDs are never
 reused. Nothing here looks backward — completed phases are CHANGELOG releases.
 
-**Last Updated**: 2026-11-29 (roadmap reset after a fresh review)
+**Last Updated**: 2026-11-30 (pre-setup batch)
 
 ## Status
 
@@ -40,8 +40,10 @@ Most severe first, and within a severity the most likely first. Both scales and 
 | [KI-17](KNOWN_ISSUES.md#ki-17) | The validator can report clean on a file it did not fully read | Rare | High |
 | [KI-18](KNOWN_ISSUES.md#ki-18) | Validator geometry differs from draw.io in edge cases | Rare | High |
 | [KI-19](KNOWN_ISSUES.md#ki-19) | Maintainer tools can report success without doing the work | Rare | High |
+| [KI-28](KNOWN_ISSUES.md#ki-28) | Edge cases in the smoke matrix | Rare | High |
 | [KI-27](KNOWN_ISSUES.md#ki-27) | --refresh cannot read draw.io 32.7's packed stencils | Likely | Medium |
 | [KI-21](KNOWN_ISSUES.md#ki-21) | Label checks test the midpoint of the longest segment, not draw.io's label spot | Likely | Medium |
+| [KI-29](KNOWN_ISSUES.md#ki-29) | An inherited SKILL_DIR or an existing generator changes what a step does | Rare | Medium |
 | [KI-22](KNOWN_ISSUES.md#ki-22) | Icon reference checks miss some broken names | Rare | Medium |
 | [KI-23](KNOWN_ISSUES.md#ki-23) | Helper text and style values are not escaped | Rare | Medium |
 | [KI-24](KNOWN_ISSUES.md#ki-24) | Gaps in the drawio test suite | Likely | Low |

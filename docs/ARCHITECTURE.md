@@ -100,10 +100,11 @@ and validating a diagram never does.
 ### Distribution — the plugin and the renders
 
 `.claude-plugin/plugin.json` names the plugin and carries the one version; `marketplace.json`
-lists it with `source: "./"`, so the whole repository is the plugin. Adding the
-marketplace installs it, and it updates when the version changes. The skill names its
-bundled files from its own folder (`${CLAUDE_SKILL_DIR}`), so it works wherever the plugin is
-installed.
+lists it with `source: "./"`, so the whole repository is the plugin. Claude Code and
+Codex add the marketplace and install the plugin from it; Antigravity installs from the
+repository URL. README gives each tool's install and update steps. The skill names its
+bundled files from its own folder (`${SKILL_DIR}`, which the agent replaces with that folder),
+so it works wherever the plugin is installed and in each tool that installs it.
 
 `renders/` is committed and reviewed at the end of a phase; [AGENTS.md](../AGENTS.md) records
 why.
