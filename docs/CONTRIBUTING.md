@@ -97,8 +97,9 @@ bash tests/smoke-matrix.sh codex
 bash tests/smoke-matrix.sh agy
 ```
 
-Each run starts a model session and removes its test install at the end; it refuses to run
-while the plugin is already installed in that tool. Codex and Antigravity pick a release up as
+Each run starts a model session. The Codex and Antigravity runs refuse while the plugin is
+already installed in that tool, and remove their test install at the end; the Claude Code run
+installs nothing. Codex and Antigravity pick a release up as
 README says. A failure blocks the PR like a failing test.
 
 ## Environment notes (esp. in a Cowork / VM sandbox)

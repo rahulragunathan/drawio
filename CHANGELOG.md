@@ -23,8 +23,8 @@ it.
   the script validates the result itself.
   CONTRIBUTING has it run in all three tools before a PR is marked ready.
 
-- **`KI-28`** filed: edge cases in the smoke matrix and in naming the skill's folder, from the
-  phase's external review.
+- **`KI-28`** and **`KI-29`** filed from the phase's external review: edge cases in the smoke
+  matrix, and an inherited `SKILL_DIR` or an existing generator changing what a step does.
 
 ### Fixed
 

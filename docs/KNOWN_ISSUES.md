@@ -201,7 +201,7 @@ Check each output exists and is newer than its input; fail a generator that writ
 
 <a id="ki-28"></a>
 
-## KI-28 — Edge cases in the smoke matrix and in naming the skill's folder
+## KI-28 — Edge cases in the smoke matrix
 
 **Severity:** High
 **Likelihood:** Rare
@@ -211,7 +211,7 @@ Check each output exists and is newer than its input; fail a generator that writ
 
 ### What Happens
 
-A grouped entry for `tests/smoke-matrix.sh` and the `${SKILL_DIR}` commands.
+A grouped entry for `tests/smoke-matrix.sh`.
 
 - The session runs the branch's skill with the maintainer's own access; nothing but the prompt
   keeps it in the fixture. Source: gpt-6.2-sol:high, gemini-4-neon-high.
@@ -219,19 +219,21 @@ A grouped entry for `tests/smoke-matrix.sh` and the `${SKILL_DIR}` commands.
   being the requested example. Two runs at once share one install; a session that stalls holds
   the run; the Codex branch can move between the check and the install. Source:
   gpt-6.2-sol:high.
-- An inherited `SKILL_DIR` passes the `:?` guard, so an unreplaced command runs another copy's
-  script; the copy step overwrites an existing `my-diagram.py`, which predates this phase.
-  Source: gpt-6.2-sol:high.
+- The branch check accepts a ref that ends in `refs/heads/<branch>`; the Codex list match misses a
+  bare `drawio` or `drawio@drawio` line and an install from another marketplace; the result reader
+  reads only 16 bytes, follows a linked `smoke/` folder, and counts no hidden `.drawio`; a signal
+  during the final cleanup can cut it short; the prompt no longer names the installed validator.
+  Source: gpt-6.2-sol:high, gemini-4-neon-high (pass 2).
 
 ### Steps To Reproduce
 
-1. Export `SKILL_DIR` pointing at another folder with a `scripts/list_icons.py`.
-2. Run the documented icon search without replacing the placeholder. The other script runs.
+1. Have the session write `0` to each `.rc` file without running any command.
+2. The matrix reports every step ok.
 
 ### Example Scenario
 
-Each member needs a second condition first: a hostile branch, two runs at once, a stale export
-in the shell.
+A branch whose skill misbehaves only in ways the session can hide passes the smoke gate; a
+hostile branch can read the maintainer's files.
 
 ### Notes For A Fix
 
@@ -315,6 +317,41 @@ Compute the arc-length midpoint and apply the stored offset, or narrow the claim
 to what the code does. Either needs a test against a real render.
 
 **Source:** gpt-6.2-sol:high (sol-5, sol-10), gemini-4-neon-high (neon-c3-10, neon-c3-12) — repo review, roadmap reset 2026-11-29.
+
+---
+
+<a id="ki-29"></a>
+
+## KI-29 — An inherited SKILL_DIR or an existing generator changes what a step does
+
+**Severity:** Medium
+**Likelihood:** Rare
+**Path:** Unusual Input
+**Area:** Docs
+**Where:** [SKILL.md](../skills/create-diagram/SKILL.md) — `**Copy the template**`
+
+### What Happens
+
+An unreplaced `${SKILL_DIR:?…}` passes its guard when the shell already exports `SKILL_DIR`, so
+the command runs another copy's script. The copy step overwrites an existing `my-diagram.py`,
+and follows it if it is a link; that predates this phase.
+
+### Steps To Reproduce
+
+1. Export `SKILL_DIR` pointing at another folder with a `scripts/list_icons.py`.
+2. Run the documented icon search without replacing the placeholder. The other script runs.
+
+### Example Scenario
+
+A shell left from another session still exports `SKILL_DIR`; the agent skips the replacement and
+gets a different version's results.
+
+### Notes For A Fix
+
+Name the guard's variable so no shell exports it by chance, and copy the template with `cp -n`
+to a name that does not exist yet.
+
+**Source:** gpt-6.2-sol:high — phase review, pre-setup 2026-11-30.
 
 ---
 
@@ -414,6 +451,9 @@ A grouped entry: tests that pass with their behaviour removed, and gaps.
   gemini-4-neon-high (neon-c3-18). This was KI-13.
 - The guard test treats a span as a command by its whitespace, and no test checks that a workflow
   command's path resolves inside the skill. Source: gpt-6.2-sol:high (sol-21, sol-22).
+- The guard test's fence matcher can lose track of a longer fence, misses `~~~` fences and single
+  quotes, and takes `${SKILL_DIRECTORY}` for the variable. Source: gpt-6.2-sol:high,
+  gemini-4-neon-high (pass 2).
 
 ### Steps To Reproduce
 
