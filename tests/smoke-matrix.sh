@@ -43,7 +43,7 @@ REMOTE="${REMOTE%%[[:space:]]*}"
 # one, read without error, is a clean profile.
 case "$TOOL" in
   codex) list="$(codex plugin list 2>/dev/null && codex plugin marketplace list 2>/dev/null)" \
-           && ! printf '%s\n' "$list" | grep -E "^drawio@drawio[[:space:]]|^drawio[[:space:]]" >/dev/null \
+           && ! printf '%s\n' "$list" | grep -E "^drawio@drawio([[:space:]]|$)|^drawio([[:space:]]|$)" >/dev/null \
            || { echo "drawio may already be installed in Codex (or its plugin list is unreadable); remove it first" >&2; exit 1; } ;;
   agy) list="$(agy plugin list 2>/dev/null)" && ! printf '%s\n' "$list" | grep "^- drawio " >/dev/null \
          || { echo "drawio may already be installed in Antigravity (or its plugin list is unreadable); remove it first" >&2; exit 1; } ;;
@@ -90,7 +90,8 @@ Then stop. Do not change any other file."
 cd "$FIX" || exit 1
 session_rc=0
 case "$TOOL" in
-  claude) claude -p --plugin-dir "$CHECKOUT" --permission-mode acceptEdits --allowedTools Bash Read Write Skill -- "$PROMPT" > "$WORK/session.txt" 2>&1 < /dev/null || session_rc=$? ;;
+  # --add-dir: the session reads the skill's own files, which sit outside the fixture.
+  claude) claude -p --plugin-dir "$CHECKOUT" --add-dir "$CHECKOUT" --permission-mode acceptEdits --allowedTools Bash Read Write Skill -- "$PROMPT" > "$WORK/session.txt" 2>&1 < /dev/null || session_rc=$? ;;
   codex) codex exec --sandbox workspace-write --skip-git-repo-check -o "$WORK/session.txt" "$PROMPT" > "$WORK/session.log" 2>&1 < /dev/null || session_rc=$? ;;
   agy) agy -p "$PROMPT" --print-timeout 15m > "$WORK/session.txt" 2> "$WORK/session.log" < /dev/null || session_rc=$? ;;
 esac

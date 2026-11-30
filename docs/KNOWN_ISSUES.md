@@ -219,8 +219,8 @@ A grouped entry for `tests/smoke-matrix.sh`.
   being the requested example. Two runs at once share one install; a session that stalls holds
   the run; the Codex branch can move between the check and the install. Source:
   gpt-6.2-sol:high.
-- The branch check accepts a ref that ends in `refs/heads/<branch>`; the Codex list match misses a
-  bare `drawio` or `drawio@drawio` line and an install from another marketplace; the result reader
+- The branch check accepts a ref that ends in `refs/heads/<branch>`; the Codex list match misses an
+  install from another marketplace; the result reader
   reads only 16 bytes, follows a linked `smoke/` folder, and counts no hidden `.drawio`; a signal
   during the final cleanup can cut it short; the prompt no longer names the installed validator.
   Source: gpt-6.2-sol:high, gemini-4-neon-high (pass 2).
