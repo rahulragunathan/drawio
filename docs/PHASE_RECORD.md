@@ -6,4 +6,19 @@ appended. When no phase is in flight the body is the single line `No phase in fl
 
 ---
 
-No phase in flight.
+## Pre-setup batch: run the plugins from Codex and Antigravity
+
+| Key | Value |
+| --- | --- |
+| `ORIGIN_URL` | `git@github.com:rahulragunathan/drawio.git` |
+| `ORIGIN_PUSH_URL` | `git@github.com:rahulragunathan/drawio.git` |
+| `REPO` | `rahulragunathan/drawio` |
+| `DEFAULT_BRANCH` | `main` |
+| `PHASE_BRANCH` | `feature/pre-setup` |
+| `MERGE_METHOD` | `squash` |
+| Branched from | `origin/main` at `8777f45` |
+| Started | 2026-11-29 |
+| Plan | `~/.claude/plans/2026-11-29-pre-setup-plan.md` |
+
+Companion repositories in this phase, each with its own record: `rahulragunathan/dev-skills` and
+`rahulragunathan/dev-setup`, both on `feature/pre-setup`. This one merges after dev-skills.
