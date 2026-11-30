@@ -76,5 +76,6 @@ check_rc build
 check_rc validate
 if compgen -G "$OUT/*.drawio" >/dev/null; then echo "ok   a .drawio file was written"
 else echo "FAIL no .drawio file in smoke/"; fails=$((fails + 1)); fi
-echo "session transcript: $WORK/session.txt"
-[ "$fails" -eq 0 ]
+if [ "$fails" -eq 0 ]; then rm -rf -- "$WORK"; exit 0; fi
+echo "kept for inspection: $WORK (session transcript: $WORK/session.txt)"
+exit 1
