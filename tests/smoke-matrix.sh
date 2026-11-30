@@ -20,7 +20,7 @@ TOOL="${1:-}"; shift || true
 REF=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --ref) REF="${2:?--ref needs a branch}"; shift 2 ;;
+    --ref) case "${2-}" in ''|-*) usage ;; esac; REF="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -30,6 +30,11 @@ CHECKOUT="$(cd -P "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 REPO_URL="https://github.com/rahulragunathan/drawio"
 REF="${REF:-$(git -C "$CHECKOUT" symbolic-ref --quiet --short HEAD)}"
 [ -n "$REF" ] || { echo "no branch checked out: pass --ref BRANCH (a pushed branch)" >&2; exit 64; }
+# Every tool tests one commit: the checkout, clean, at the tip of the pushed branch.
+TESTED="$(git -C "$CHECKOUT" rev-parse HEAD)" || exit 1
+[ -z "$(git -C "$CHECKOUT" status --porcelain)" ] || { echo "the checkout has uncommitted changes; commit and push first" >&2; exit 1; }
+REMOTE="$(git -C "$CHECKOUT" ls-remote origin "refs/heads/$REF" | cut -f1)"
+[ "$REMOTE" = "$TESTED" ] || { echo "origin's $REF (${REMOTE:-absent}) is not the checkout's HEAD ($TESTED); push first" >&2; exit 1; }
 # The test install uses the real name, so a real install would be removed with it: refuse instead.
 case "$TOOL" in
   codex) ! codex plugin list 2>/dev/null | grep -q "^drawio@" \
@@ -37,18 +42,22 @@ case "$TOOL" in
   agy) ! agy plugin list 2>/dev/null | grep -q "^- drawio " \
          || { echo "drawio is already installed in Antigravity; remove it first" >&2; exit 1; } ;;
 esac
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/smoke matrix.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/smoke matrix.XXXXXX")" && [ -d "$WORK" ] || { echo "cannot create a temporary folder" >&2; exit 1; }
 FIX="$WORK/fixture folder"
 OUT="$FIX/smoke"
 mkdir -p "$OUT"
 
 uninstall() {
+  local rc=0
   case "$TOOL" in
-    codex) codex plugin remove drawio@drawio >/dev/null 2>&1
-           codex plugin marketplace remove drawio >/dev/null 2>&1 ;;
-    agy) agy plugin uninstall drawio >/dev/null 2>&1 ;;
+    codex) codex plugin remove drawio@drawio >/dev/null 2>&1 || rc=1
+           codex plugin marketplace remove drawio >/dev/null 2>&1 || rc=1 ;;
+    agy) agy plugin uninstall drawio >/dev/null 2>&1 || rc=1 ;;
   esac
+  [ "$rc" = 0 ] || echo "FAIL the test install was not fully removed; check the tool's plugin list"
+  return "$rc"
 }
+# On an early exit, clean up; the normal end calls uninstall itself and counts its result.
 trap uninstall EXIT
 case "$TOOL" in
   codex) codex plugin marketplace add rahulragunathan/drawio --ref "$REF" >/dev/null \
@@ -68,13 +77,16 @@ command's exit code, and nothing else, to the file named.
 3. Validate the .drawio file step 2 wrote. Exit code to smoke/validate.rc.
 Then stop. Do not change any other file."
 cd "$FIX" || exit 1
+session_rc=0
 case "$TOOL" in
-  claude) claude -p --plugin-dir "$CHECKOUT" --permission-mode acceptEdits --allowedTools Bash Read Write Skill -- "$PROMPT" > "$WORK/session.txt" 2>&1 ;;
-  codex) codex exec --sandbox workspace-write --skip-git-repo-check -o "$WORK/session.txt" "$PROMPT" > "$WORK/session.log" 2>&1 < /dev/null ;;
-  agy) agy -p "$PROMPT" --print-timeout 15m > "$WORK/session.txt" 2> "$WORK/session.log" < /dev/null ;;
+  claude) claude -p --plugin-dir "$CHECKOUT" --permission-mode acceptEdits --allowedTools Bash Read Write Skill -- "$PROMPT" > "$WORK/session.txt" 2>&1 || session_rc=$? ;;
+  codex) codex exec --sandbox workspace-write --skip-git-repo-check -o "$WORK/session.txt" "$PROMPT" > "$WORK/session.log" 2>&1 < /dev/null || session_rc=$? ;;
+  agy) agy -p "$PROMPT" --print-timeout 15m > "$WORK/session.txt" 2> "$WORK/session.log" < /dev/null || session_rc=$? ;;
 esac
 
 fails=0
+if [ "$session_rc" = 0 ]; then echo "ok   the session exited 0"
+else echo "FAIL the session exited $session_rc"; fails=$((fails + 1)); fi
 check_rc() {
   local name="$1" got
   got="$(tr -d '[:space:]' < "$OUT/$name.rc" 2>/dev/null)"
@@ -88,6 +100,9 @@ drawn="$(compgen -G "$OUT/*.drawio" | head -1)"
 if [ -n "$drawn" ] && python3 -I "$CHECKOUT/skills/create-diagram/scripts/validate.py" "$drawn" >/dev/null; then
   echo "ok   the .drawio file it wrote validates clean"
 else echo "FAIL no .drawio file in smoke/, or it does not validate"; fails=$((fails + 1)); fi
+trap - EXIT
+uninstall || fails=$((fails + 1))
+echo "tested commit: $TESTED ($REF)"
 if [ "$fails" -eq 0 ]; then rm -rf -- "$WORK"; exit 0; fi
 echo "kept for inspection: $WORK (session transcript: $WORK/session.txt)"
 exit 1
