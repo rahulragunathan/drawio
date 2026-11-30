@@ -226,6 +226,9 @@ A grouped entry for `tests/smoke-matrix.sh`.
   Source: gpt-6.2-sol:high, gemini-4-neon-high (pass 2).
 - CONTRIBUTING says the Codex and Antigravity runs refuse an existing install; the check detects
   only the forms it matches. Source: gpt-6.2-sol:high (pass 3).
+- The Claude Code snapshot comes from `git archive`, so tracked symlinks and export attributes
+  carry into it, and the session's Bash can still write outside it. Source: gpt-6.2-sol:high,
+  gemini-4-neon-high (post-gate review).
 
 ### Steps To Reproduce
 
