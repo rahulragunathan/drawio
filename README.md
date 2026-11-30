@@ -1,6 +1,9 @@
 # drawio plugin
 
-A Claude Code plugin whose `create-diagram` skill generates draw.io architecture diagrams with explicit,
+> **Supports Claude Code, Codex and Antigravity.** Each installs the plugin from GitHub
+> ([Install](#install)).
+
+A plugin whose `create-diagram` skill generates draw.io architecture diagrams with explicit,
 validated routing — and, optionally, real vendor logos.
 
 Auto-layout tools route for you and lose the things that make a dense diagram
@@ -25,6 +28,21 @@ on for the marketplace in `/plugin`:
 ```bash
 claude plugin marketplace add rahulragunathan/drawio
 claude plugin install drawio@drawio
+```
+
+**Codex** installs the same plugin from GitHub, and loads the skill as `drawio:create-diagram`.
+To update after a release: `codex plugin marketplace upgrade`.
+
+```bash
+codex plugin marketplace add rahulragunathan/drawio
+codex plugin add drawio@drawio
+```
+
+**Antigravity** installs it from GitHub too, and loads the skill as `create-diagram`. To update
+after a release, run the same command again: it replaces the installed copy.
+
+```bash
+agy plugin install https://github.com/rahulragunathan/drawio
 ```
 
 ## Layout
@@ -67,6 +85,7 @@ drawio/
     ├── test_plugin.py                ← Manifests, layout, skill-folder paths
     ├── test_icons.py · test_list_icons.py · test_preview.py
     ├── test_render_png.py · test_render_examples.py
+    ├── smoke-matrix.sh               ← Runs the installed skill in each tool (not in pytest)
     └── fixtures/
         └── builders.py               ← Minimal fixture generators
 ```

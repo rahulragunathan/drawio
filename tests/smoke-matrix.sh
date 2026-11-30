@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# smoke-matrix.sh — install this plugin in one agent tool and check its skill runs there.
+#
+#   bash tests/smoke-matrix.sh claude|codex|agy [--ref BRANCH]
+#
+# Claude Code loads this checkout with --plugin-dir. Codex and Antigravity install from GitHub,
+# as a user would, at BRANCH (default: the checked-out branch, which must be pushed). One agent
+# session then follows create-diagram in a fixture folder at a path with a space and writes each
+# step's exit code to a file; this script checks those files, so the result does not depend on
+# reading the agent's prose.
+#
+# It runs a model session and changes the tool's plugin list, so it is not part of the test
+# suite: run it before marking a PR ready (docs/CONTRIBUTING.md). The test install is removed at
+# the end. Exit 0 when every check passed, 1 when one failed, 64 on usage.
+
+set -uo pipefail
+
+usage() { echo "usage: smoke-matrix.sh claude|codex|agy [--ref BRANCH]" >&2; exit 64; }
+TOOL="${1:-}"; shift || true
+REF=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --ref) REF="${2:?--ref needs a branch}"; shift 2 ;;
+    *) usage ;;
+  esac
+done
+case "$TOOL" in claude|codex|agy) ;; *) usage ;; esac
+
+CHECKOUT="$(cd -P "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+REPO_URL="https://github.com/rahulragunathan/drawio"
+REF="${REF:-$(git -C "$CHECKOUT" symbolic-ref --quiet --short HEAD)}"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/smoke matrix.XXXXXX")"
+FIX="$WORK/fixture folder"
+OUT="$FIX/smoke"
+mkdir -p "$OUT"
+
+uninstall() {
+  case "$TOOL" in
+    codex) codex plugin remove drawio@drawio >/dev/null 2>&1
+           codex plugin marketplace remove drawio >/dev/null 2>&1 ;;
+    agy) agy plugin uninstall drawio >/dev/null 2>&1 ;;
+  esac
+}
+trap uninstall EXIT
+case "$TOOL" in
+  codex) codex plugin marketplace add rahulragunathan/drawio --ref "$REF" >/dev/null \
+           && codex plugin add drawio@drawio >/dev/null || { echo "FAIL install"; exit 1; } ;;
+  agy) git clone -q --depth 1 --branch "$REF" "$REPO_URL" "$WORK/src" \
+         && agy plugin install "$WORK/src" >/dev/null || { echo "FAIL install"; exit 1; } ;;
+esac
+
+PROMPT="This is an automated check of how the drawio plugin's create-diagram skill runs in this
+tool. Work only inside the current folder. Run each step below as its own shell command, using
+the command the skill gives, exactly as the skill says to run it. After each, write that
+command's exit code, and nothing else, to the file named.
+1. Search the icon catalog for redis. Exit code to smoke/icons.rc.
+2. Copy the skill's three-tier web example into smoke/build.py and run it from smoke/, so it
+   writes its .drawio file there. Exit code to smoke/build.rc.
+3. Validate the .drawio file step 2 wrote. Exit code to smoke/validate.rc.
+Then stop. Do not change any other file."
+cd "$FIX" || exit 1
+case "$TOOL" in
+  claude) claude -p --plugin-dir "$CHECKOUT" --permission-mode acceptEdits -- "$PROMPT" > "$WORK/session.txt" 2>&1 ;;
+  codex) codex exec --sandbox workspace-write --skip-git-repo-check -o "$WORK/session.txt" "$PROMPT" > "$WORK/session.log" 2>&1 < /dev/null ;;
+  agy) agy -p "$PROMPT" --print-timeout 15m > "$WORK/session.txt" 2> "$WORK/session.log" < /dev/null ;;
+esac
+
+fails=0
+check_rc() {
+  local name="$1" got
+  got="$(tr -d '[:space:]' < "$OUT/$name.rc" 2>/dev/null)"
+  if [ "$got" = 0 ]; then echo "ok   $name"; else echo "FAIL $name (exit code: ${got:-none written})"; fails=$((fails + 1)); fi
+}
+check_rc icons
+check_rc build
+check_rc validate
+if compgen -G "$OUT/*.drawio" >/dev/null; then echo "ok   a .drawio file was written"
+else echo "FAIL no .drawio file in smoke/"; fails=$((fails + 1)); fi
+echo "session transcript: $WORK/session.txt"
+[ "$fails" -eq 0 ]

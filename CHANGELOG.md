@@ -11,6 +11,24 @@ it.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-29 — pre-setup
+
+### Added
+
+- **The plugin installs and runs in Codex and Antigravity**, from GitHub, as it does in Claude
+  Code. README gives each tool's install and update commands.
+- **`tests/smoke-matrix.sh`** installs the plugin from a pushed branch in Claude Code, Codex or
+  Antigravity and has one agent session search the icons, build an example and validate it.
+  CONTRIBUTING has it run in all three tools before a PR is marked ready.
+
+### Fixed
+
+- **Bundled-file commands ran from `/scripts/…` outside Claude Code.** SKILL.md named its files
+  from `${CLAUDE_SKILL_DIR}`, which only Claude Code fills in. It now names them from
+  `${SKILL_DIR}`, says once that the agent replaces it with the skill's folder, and guards each
+  command with `:?`, so an unreplaced name stops with a message. `tests/test_plugin.py` checks
+  all three.
+
 ## [2.0.3] - 2026-11-29
 
 ### Fixed

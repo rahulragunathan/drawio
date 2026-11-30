@@ -85,6 +85,20 @@ A release is a merge to `main`. The claude.ai marketplace syncs from it, and eac
 session picks the new version up. Check `claude plugin validate .claude-plugin/plugin.json`
 passes before merging.
 
+**Run the smoke matrix in all three tools on the PR's final head**, before it is marked ready.
+`pytest` cannot show that an installed plugin runs in another tool, so `tests/smoke-matrix.sh`
+installs it from the pushed branch and has one agent session search the icons, build an example
+and validate it:
+
+```bash
+bash tests/smoke-matrix.sh claude
+bash tests/smoke-matrix.sh codex
+bash tests/smoke-matrix.sh agy
+```
+
+Each run starts a model session and removes its test install at the end. A failure blocks the
+PR like a failing test.
+
 ## Environment notes (esp. in a Cowork / VM sandbox)
 
 - `preview.py` needs `matplotlib` (`pip install matplotlib`). It renders
