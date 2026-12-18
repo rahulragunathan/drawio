@@ -37,6 +37,11 @@ COLOR_CATALOG = "#003c71"  # Icon catalog and its generated name list
 # helper stays byte-identical to the template rather than being edited here.
 COLOR_ORCH_PURPLE = COLOR_CHECK
 
+# Line jumps: how an edge with jump=True draws where it crosses another line
+# (see the template). Change it here, or pass jump="arc" (say) to one edge.
+JUMP_STYLE = "line"
+JUMP_STYLES = ("line", "gap", "arc", "sharp")
+
 W, H = 1520, 810
 
 mxfile = ET.Element("mxfile", host="app.diagrams.net", type="device", version="24.0.0")
@@ -185,8 +190,10 @@ def edge(
 ):
     """Orthogonal edge with optional waypoints and label offset.
 
-    jump=True         — add jumpStyle=gap so this edge hops crossed lines
-                        instead of being rerouted (cheap crossing fix).
+    jump=True         — mark where this edge crosses other lines, in the
+                        JUMP_STYLE look, instead of rerouting it (cheap
+                        crossing fix). jump="arc" (or any of JUMP_STYLES)
+                        picks the look for this edge alone.
     bidirectional=True— arrowheads on both ends (request/response, R/W).
     end_arrow=False   — no end arrowhead (connector / bus / merge line).
     label_bg          — the plate drawn behind the label. It masks the line
@@ -209,6 +216,15 @@ def edge(
             "entryX and entryY must be given together — half a pair emits "
             "'entryY=None' into the style, which is not a coordinate"
         )
+    jump_str = ""
+    if jump:
+        jump_style = JUMP_STYLE if jump is True else jump
+        if jump_style not in JUMP_STYLES:
+            raise ValueError(
+                f"jump={jump_style!r} is not one of {JUMP_STYLES}; draw.io "
+                "would ignore it and draw no jump"
+            )
+        jump_str = f"jumpStyle={jump_style};"
     cid = cell_id()
     dash = ""
     if style == "dashed":
@@ -230,7 +246,7 @@ def edge(
         f"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=0;"
         f"jettySize=auto;html=1;{exit_str}{entry_str}"
         f"strokeColor={strokeC};strokeWidth={width};"
-        f"{dash}{'jumpStyle=gap;' if jump else ''}{start_str}{end_str}"
+        f"{dash}{jump_str}{start_str}{end_str}"
         f"startSize=2;endSize=2;fontSize=12;"
         f"fontColor={strokeC};labelBackgroundColor={label_bg};"
     )

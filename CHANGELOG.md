@@ -11,6 +11,22 @@ it.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-18
+
+### Added
+
+- **A choice of line-jump style.** `edge(jump=...)` takes a style name, `line`, `gap`, `arc` or
+  `sharp`, for one edge; `jump=True` uses the new `JUMP_STYLE` constant at the top of the
+  template. An unknown name raises `ValueError`, since draw.io ignores it and draws no jump.
+- **SKILL.md's workflow ends with a hand-off step:** when a diagram uses jumps, tell the user
+  which style it uses and how to change it.
+
+### Changed
+
+- **`jump=True` draws the `line` style** (a break with a small tick on each side) instead of
+  `gap`. The template, both examples and `docs/build_architecture.py` change together, and the
+  three-tier example's render shows the new look.
+
 ## [2.1.0] - 2026-11-30 — pre-setup
 
 ### Added
