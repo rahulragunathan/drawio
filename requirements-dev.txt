@@ -5,4 +5,10 @@ ruff>=0.17.6
 # preview.py only. The offline preview renderer is the one part of the skill
 # with a third-party dependency; SKILL.md calls this out, and render_png.py is
 # the fallback wherever matplotlib is unavailable.
-matplotlib>=3.11.2
+#
+# Split by Python version: matplotlib 3.11 needs Python 3.11, and this repo
+# supports 3.10 (ruff.toml, docs/ARCHITECTURE.md). One requirement that cannot
+# install fails the whole file, so a single line would cost a 3.10 contributor
+# pytest and ruff as well.
+matplotlib>=3.11.2; python_version >= "3.11"
+matplotlib>=3.8; python_version < "3.11"
