@@ -11,6 +11,14 @@ it.
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-18
+
+### Fixed
+
+- **The dev install failed on Python 3.10**, the version the repo supports. `requirements-dev.txt`
+  asked for `matplotlib>=3.11.2`, which needs Python 3.11, so pytest and ruff failed to install
+  with it. matplotlib's lower bound is now split by Python version.
+
 ## [2.2.0] - 2026-12-18
 
 ### Added
