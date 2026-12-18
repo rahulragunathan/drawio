@@ -149,5 +149,5 @@ The three extraction traps that produce a plausible-but-wrong result are in
 
 ## Git
 
-Maintainer commits, pushes and merges manually. Tooling here never touches git —
-it edits files in place; you review and commit.
+The scripts here never run git: they edit files in place. Who commits, pushes and merges
+follows each contributor's own agent setup, as [AGENTS.md](../AGENTS.md) says.
