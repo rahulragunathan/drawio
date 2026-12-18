@@ -20,8 +20,9 @@ Conventions exercised:
 - Description body via desc() — sentence case, non-bold, explicit
   font-size.
 - edge() options: a bidirectional Web<->DB Read/Write edge (edge 7 — the
-  exception; almost everything else is one-way), and a line jump where
-  the Read lane crosses the Gateway->Web arrow (edge 6).
+  exception; almost everything else is one-way). Every edge jumps the
+  lines it crosses, as where the Read lane crosses the Gateway->Web arrow
+  (edge 6).
 - Lean legend: only the future-state convention, which a reader can't infer.
 
 Run from the skill root:
@@ -49,8 +50,8 @@ COLOR_WORKER_PURPLE = "#8e7cc3"  # pale worker fill ...
 # Green and orange read in both themes; left single-colour.
 
 
-# Line jumps: how an edge with jump=True draws where it crosses another line
-# (see the template). Change it here, or pass jump="arc" (say) to one edge.
+# Line jumps: how an edge draws where it crosses another line
+# (see the template). Change it here, or pass jump="arc" or jump=False to one edge.
 JUMP_STYLE = "line"
 JUMP_STYLES = ("line", "gap", "arc", "sharp")
 
@@ -192,7 +193,7 @@ def edge(
     entryY=None,
     label_x=None,
     label_y=None,
-    jump=False,
+    jump=True,
     bidirectional=False,
     end_arrow=True,
     label_bg="#ffffff",
@@ -569,9 +570,9 @@ edge(
 )
 
 # 6. Web -> Cache (source = green). Dotted = out-of-band lookup.
-#    Lane y=296, sub-channel x=896. jump=True: this lane crosses the
-#    API Gateway -> Web vertical (edge 5) at x~510; the jump reads
-#    cleaner than rerouting (perpendicular crossings are valid anyway).
+#    Lane y=296, sub-channel x=896. This lane crosses the API Gateway ->
+#    Web vertical (edge 5) at x~510; its default jump reads cleaner than
+#    rerouting (perpendicular crossings are valid anyway).
 edge(
     web,
     cache,
@@ -581,7 +582,6 @@ edge(
     entryY=0.5,
     color=COLOR_FRONTEND_GREEN,
     style="dotted",
-    jump=True,
     label="Read",
     label_bg="#f3f0ff",
     waypoints=[(500, 296), (896, 296), (896, 308)],

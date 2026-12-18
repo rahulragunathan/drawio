@@ -38,6 +38,11 @@ def test_unknown_jump_style_is_refused():
         edge_style(load_template_helpers(), jump="hoop")
 
 
-def test_no_jump_by_default():
-    # Fails if edges start jumping without being asked to.
-    assert "jumpStyle" not in edge_style(load_template_helpers())
+def test_every_edge_jumps_by_default():
+    # Fails if an edge needs jump=True to mark its crossings.
+    assert "jumpStyle=line;" in edge_style(load_template_helpers())
+
+
+def test_jump_false_opts_one_edge_out():
+    # Fails if jump=False still emits a jump style.
+    assert "jumpStyle" not in edge_style(load_template_helpers(), jump=False)

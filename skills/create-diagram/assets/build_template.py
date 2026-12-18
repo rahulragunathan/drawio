@@ -58,10 +58,10 @@ COLOR_GATEWAY_ORANGE = "#d04a02"  # Gateway / service mesh
 COLOR_CONSUMER_PURPLE = "#9c27b0"  # External consumer / subscriber
 
 # --------------------------------------------------------------------------
-# Line jumps: how an edge with jump=True draws where it crosses another line.
+# Line jumps: how every edge draws where it crosses another line.
 # "line" breaks the line with a small tick each side, "gap" leaves a plain
 # break, "arc" draws a hoop over it, "sharp" a square step. Change it here for
-# the whole diagram, or pass jump="arc" (say) to one edge.
+# the whole diagram, or pass jump="arc" (say) or jump=False to one edge.
 # --------------------------------------------------------------------------
 JUMP_STYLE = "line"
 JUMP_STYLES = ("line", "gap", "arc", "sharp")
@@ -212,17 +212,17 @@ def edge(
     entryY=None,
     label_x=None,
     label_y=None,
-    jump=False,
+    jump=True,
     bidirectional=False,
     end_arrow=True,
     label_bg="#ffffff",
 ):
     """Orthogonal edge with optional waypoints and label offset.
 
-    jump=True         — mark where this edge crosses other lines, in the
-                        JUMP_STYLE look, instead of rerouting it (cheap
-                        crossing fix). jump="arc" (or any of JUMP_STYLES)
-                        picks the look for this edge alone.
+    jump              — every edge marks where it crosses other lines, in
+                        the JUMP_STYLE look. jump="arc" (or any of
+                        JUMP_STYLES) picks the look for this edge alone;
+                        jump=False draws its crossings plain.
     bidirectional=True— arrowheads on both ends (request/response, R/W).
     end_arrow=False   — no end arrowhead (connector / bus / merge line).
     label_bg          — the plate drawn behind the label. It masks the line
