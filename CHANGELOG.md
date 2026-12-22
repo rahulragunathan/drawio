@@ -11,6 +11,13 @@ it.
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-22
+
+### Changed
+
+- GitHub tags each release when its pull request merges, through a workflow shared from the
+  `dev-setup` repo.
+
 ## [2.2.1] - 2026-12-18
 
 ### Fixed
