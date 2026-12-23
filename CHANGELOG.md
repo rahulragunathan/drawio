@@ -11,6 +11,13 @@ it.
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-22
+
+### Changed
+
+- KI-30 filed from a security review of the whole repo: the documented build step runs Python
+  modules planted in the working folder. KI-17 gains one more way to crash the validator.
+
 ## [2.2.2] - 2026-12-22
 
 ### Changed

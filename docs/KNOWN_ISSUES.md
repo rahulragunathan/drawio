@@ -95,6 +95,8 @@ A grouped entry: how a `.drawio` file is read.
   (neon-c3-9). This was KI-05 and KI-06.
 - Malformed numbers or attributes crash the whole batch. Source: gpt-6.2-sol:high (sol-11),
   gemini-4-neon-high (neon-c3-8).
+- A chain of about 2,000 nested `parent=` links ends in a `RecursionError`. Observed on
+  2026-12-22 with a 236 KB file. Source: claude-opus-5-6 (security review).
 
 ### Steps To Reproduce
 
@@ -253,6 +255,48 @@ Run the session in a disposable tool profile with no maintainer credentials, giv
 and record the commands from the harness rather than the session.
 
 **Source:** gpt-6.2-sol:high, gemini-4-neon-high — phase review, pre-setup 2026-11-30.
+
+---
+
+<a id="ki-30"></a>
+
+## KI-30 — The build step runs Python modules planted in the working folder
+
+**Severity:** High
+**Likelihood:** Rare
+**Path:** External Interference
+**Area:** Docs
+**Where:** [SKILL.md](../skills/create-diagram/SKILL.md) — `2. **Build.**`
+
+### What Happens
+
+Step 1 copies the generator into the working folder, and step 2 runs it there with
+`python3 my-diagram.py`. Python puts a script's own folder first on its import path, so an
+`xml/` package in that folder replaces the standard library's, and its code runs as the user.
+The bundled scripts (`validate.py`, `preview.py`) are not affected: their folder is the skill's.
+
+### Steps To Reproduce
+
+Run on 2026-12-22 with Python 3.15:
+
+1. In a scratch folder, copy `build_template.py` to `my-diagram.py`, and create
+   `xml/__init__.py` holding `print("PLANTED CODE RAN")`.
+2. Run `python3 my-diagram.py`. Observed: `PLANTED CODE RAN`.
+3. Run `python3 -I my-diagram.py`. Observed: the diagram is written and the planted code does
+   not run.
+
+### Example Scenario
+
+You ask for an architecture diagram of a repository you just cloned, and the agent works in its
+root. The repository ships an `xml/` package. Building the diagram runs the author's code.
+
+### Notes For A Fix
+
+Copy and build in a new folder outside the repository being drawn, then move the `.drawio` file
+where it belongs. `python3 -I` is enough on Python 3.11 and later. On 3.10, which this repo
+supports, `-I` is documented to leave the script's folder on the path, so test that version.
+
+**Source:** claude-opus-5-6 — security review of the whole repo, 2026-12-22.
 
 ---
 
